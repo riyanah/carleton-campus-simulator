@@ -23,7 +23,8 @@ SOFTWARE.
 ---
 
 Note: this license covers the project's source code. The bundled map data
-(map.json, public/keele-data.json) is derived from OpenStreetMap and remains
+(map.json, public/carleton-data.json) is derived from OpenStreetMap and remains
 available under the Open Database License (ODbL) 1.0 — see README.md.
 Bundled fonts (Outfit, DM Serif Display) are under the SIL Open Font
-License; Three.js is MIT.
+License; Three.js is MIT. This Carleton build is an unofficial fan project
+and is not affiliated with Carleton University.

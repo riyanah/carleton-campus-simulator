@@ -4,11 +4,11 @@
 import {sfx} from './sounds.js'
 
 export const games={
-  bench:{venue:'Tait McKenzie Centre',title:'Bench Press',desc:'Hit PUSH when the bar crosses the green zone — five clean reps, faster each time. Three misses and the plates slide off.'},
-  robot:{venue:'Bergeron Centre for Engineering Excellence',title:'Robotic Arm',desc:'A gripper sweeps the assembly line. Press GRAB when it hangs over a part and it ferries the piece to the bin. Three parts, faster belt each round.'},
-  book:{venue:'Scott Library',title:'The Missing Book',desc:'Match the call number on the catalogue slip to the right spine. One missing volume per floor — find all five.'},
-  film:{venue:'Vari Hall',title:'Movie Night',desc:'Crack the AV panel, then pass a three-question York trivia quiz to start the screening.'},
-  chant:{venue:'Lassonde Building',title:'Lassonde Chant',desc:'The pond goose leads. Watch its call-and-response pattern, then play it back on the drums. Three rounds.'}
+  bench:{venue:'Athletics Building',title:'Ravens Weight Room',desc:'Hit PUSH when the bar crosses the green zone — five clean reps, faster each time. Three misses and the plates slide off.'},
+  robot:{venue:'Mackenzie Building',title:'Lab Arm',desc:'A gripper sweeps the bench. Press GRAB when it hangs over a part and it ferries the piece to the bin. Three parts, faster belt each round.'},
+  book:{venue:'MacOdrum Library',title:'The Missing Book',desc:'Match the call number on the catalogue slip to the right spine. One missing volume per floor — find all five. The shelves are illustrative.'},
+  film:{venue:'Azrieli Theatre',title:'Movie Night',desc:'Crack the AV panel, then pass a three-question Carleton quiz to start the screening.'},
+  chant:{venue:'Fieldhouse',title:'Ravens Chant',desc:'The raven leads. Watch the call, then play it back. Three rounds.'}
 }
 
 const scene=(box,w,h)=>{
@@ -54,7 +54,7 @@ export function benchPress(win){
     if(bar.disabled)return
     if(Math.abs(pos-.5)<=half){
       rep++;sfx.rep();barT=-10;setTimeout(()=>barT=0,320)
-      if(rep===5){bar.disabled=true;txt.textContent='Five clean reps — new Tait record.';sfx.lift();sfx.success();win()}
+      if(rep===5){bar.disabled=true;txt.textContent='Five clean reps — the weight room approves.';sfx.lift();sfx.success();win()}
       else{speed+=.3;half*=.82;txt.innerHTML=`Rep ${rep} of 5 — zone's shrinking.`}
     }else{
       lives--;sfx.thunk();flash=1;barT=4;setTimeout(()=>barT=0,200)
@@ -107,7 +107,7 @@ export function robotArm(win){
       mode='carry';sfx.pickup();txt.textContent='Carrying to the bin…'
       onDrop=()=>{
         part++;box.dataset.parts=part
-        if(part>3){sfx.robot();sfx.success();txt.textContent='All three parts sorted — Lassonde approved.';win()}
+        if(part>3){sfx.robot();sfx.success();txt.textContent='All three parts sorted — Mackenzie lab cleared.';win()}
         else{aspeed+=.35;pspeed+=.07;txt.textContent=`Part ${part} / 3 — GRAB when the arm is over the part.`}
       }
     }else{flash=1;sfx.fail();txt.textContent=`Missed — the claw grabbed air. Part ${part} / 3.`}
@@ -115,11 +115,11 @@ export function robotArm(win){
   return box
 }
 
-export const booksFound=()=>new Set(JSON.parse(localStorage.getItem('york-books')||'[]'))
+export const booksFound=()=>new Set(JSON.parse(localStorage.getItem('carleton-books')||'[]'))
 export function findBook(win,floor){
   const box=document.createElement('div');box.className='game'
-  const mk=()=>`YRK·F${1+Math.floor(Math.random()*5)}·${100+Math.floor(Math.random()*899)}`
-  const callNo=`YRK·F${floor}·${100+Math.floor(Math.random()*899)}`
+  const mk=()=>`CU·F${1+Math.floor(Math.random()*5)}·${100+Math.floor(Math.random()*899)}`
+  const callNo=`CU·F${floor}·${100+Math.floor(Math.random()*899)}`
   box.innerHTML=`<p id="gtxt"><b>20</b>s — match the catalogue slip: <span id="gcall">${callNo}</span></p>`
   const g=scene(box,120,40)
   box.insertAdjacentHTML('beforeend','<div id="gstacks"></div>')
@@ -134,7 +134,7 @@ export function findBook(win,floor){
     b.onclick=()=>{
       if(i===target){
         solved=true;clearInterval(timer);sfx.pickup();stacks.remove()
-        const recovered=booksFound();recovered.add(floor);localStorage.setItem('york-books',JSON.stringify([...recovered]))
+        const recovered=booksFound();recovered.add(floor);localStorage.setItem('carleton-books',JSON.stringify([...recovered]))
         const missing=[1,2,3,4,5].filter(f=>!recovered.has(f))
         txt.textContent=missing.length?`Floor ${floor} recovered! Still missing: ${missing.join(', ')}`:'All five volumes back on the shelf!'
         if(!missing.length){sfx.success();win()}
@@ -172,11 +172,11 @@ export function findBook(win,floor){
 }
 
 const trivia=[
-  ['What year did York University open?','1959',['1945','1971']],
-  ['Which TTC line serves York University Station?','Line 1',['Line 2','Line 4']],
-  ['"Lassonde, Lassonde…"',"we're by the pond",["we're on the quad",'we hold the fork']],
-  ['How many storeys is the Vari Hall rotunda?','Three',['Two','Five']],
-  ['Who really rules Stong Pond?','The geese',['The raccoons','The squirrels']]
+  ['What year was Carleton founded?','1942',['1957','1967']],
+  ['Which line stops at Carleton station?','Line 2',['Line 1','Line 4']],
+  ['How many floors is Dunton Tower?','22',['9','40']],
+  ['Nideyinàn was formerly which centre?','University',['Library','Residence']],
+  ['Carleton’s varsity teams are the Ravens.','Ravens',['Lions','Geese']]
 ]
 export function filmNight(win){
   const box=document.createElement('div');box.className='game'
@@ -195,7 +195,7 @@ export function filmNight(win){
           if(opt===answer){b.classList.add('correct');sfx.pickup();q++
             if(q===3){
               sfx.projector();sfx.ding();win()
-              box.innerHTML='<p id="gtxt">Now screening: Autumn at Keele</p>'
+              box.innerHTML='<p id="gtxt">Now screening: Winter light on Dunton</p>'
               const g=scene(box,120,68);const start=performance.now()
               ;(function reel(){
                 if(!box.isConnected)return
@@ -214,7 +214,7 @@ export function filmNight(win){
                   const lx=Math.round((i*17+t*12)%128-4),ly=Math.round((i*23+t*7)%70)
                   g.fillStyle=['#ec6222','#f3981b','#ffbc22'][i%3];g.fillRect(lx,ly,2,1)
                 }
-                if(t%4<2){g.fillStyle='#fff3d0';g.font='7px monospace';g.fillText('AUTUMN AT KEELE',26,12)}
+                if(t%4<2){g.fillStyle='#fff3d0';g.font='7px monospace';g.fillText('DUNTON AFTER DARK',28,12)}
                 requestAnimationFrame(reel)
               })()
               return
@@ -237,8 +237,8 @@ export function filmNight(win){
       sfx.keyboard()
       if(k==='C')code=''
       else if(k==='GO'){
-        if(code==='1992'){sfx.ding();quiz()}
-        else{sfx.fail();code='';box.querySelector('#gtxt').textContent='Wrong code. The year Vari Hall opened… check the lobby plaque.'}
+        if(code==='1942'){sfx.ding();quiz()}
+        else{sfx.fail();code='';box.querySelector('#gtxt').textContent='Wrong code. The year Carleton was founded is on the lobby plaque.'}
       }
       else if(code.length<4)code+=k
       read.textContent='·'.repeat(code.length)
@@ -248,11 +248,11 @@ export function filmNight(win){
   return box
 }
 
-export function lassondeChant(win){
+export function ravensChant(win){
   const box=document.createElement('div');box.className='game'
-  box.innerHTML='<p id="gtxt">Watch the goose lead…</p>'
+  box.innerHTML='<p id="gtxt">Watch the raven lead…</p>'
   const g=scene(box,120,50)
-  box.insertAdjacentHTML('beforeend','<div id="gpads"><button data-p="0">LAS</button><button data-p="1">POND</button></div>')
+  box.insertAdjacentHTML('beforeend','<div id="gpads"><button data-p="0">RAVENS</button><button data-p="1">GO</button></div>')
   const pads=[...box.querySelectorAll('#gpads button')],txt=box.querySelector('#gtxt')
   let seq=[],pos=0,round=0,live=-1,inputting=false,flap=0
   const start=performance.now()
@@ -260,13 +260,13 @@ export function lassondeChant(win){
   function draw(){
     if(!box.isConnected)return
     const t=(performance.now()-start)/1000
-    g.fillStyle='#5d8ea8';g.fillRect(0,0,120,50)
-    g.fillStyle='#3d6b52';g.fillRect(0,40,120,10)
-    g.fillStyle='#4f86c6';g.fillRect(66,36,52,9)
+    g.fillStyle='#2a2420';g.fillRect(0,0,120,50)
+    g.fillStyle='#6a3a28';g.fillRect(0,40,120,10)
+    g.fillStyle='#c8102e';g.fillRect(66,36,52,6)
     const bob=Math.round(Math.sin(t*3)*1.5)
     const tilt=live===-1?0:live===0?-1:1
     const wing=flap>0?Math.sin(t*20)*3:0
-    g.fillStyle='#f4f1e8';g.fillRect(46+bob,28,22,9)
+    g.fillStyle='#111';g.fillRect(46+bob,28,22,9)
     g.fillStyle='#333';g.fillRect(46+bob,31+wing,5,3)
     g.fillRect(46+bob,27-wing,6,3)
     const hx=66+tilt*4,hy=18+bob-(live===1?4:0)
@@ -281,7 +281,7 @@ export function lassondeChant(win){
   function playback(){
     inputting=false;box.dataset.play='1'
     seq.push(Math.floor(Math.random()*2));box.dataset.seq=seq.join('')
-    txt.textContent=`Round ${round+1} / 3 — watch the goose…`
+    txt.textContent=`Round ${round+1} / 3 — watch the raven…`
     seq.forEach((p,i)=>setTimeout(()=>{lit(p);(p?sfx.honk:sfx.rep)()},700*(i+1)))
     setTimeout(()=>{inputting=true;box.dataset.play='0';txt.textContent='Your turn — play it back.'},700*(seq.length+1))
   }
@@ -293,9 +293,9 @@ export function lassondeChant(win){
     if(pos===seq.length){
       pos=0;round++;inputting=false;sfx.pickup()
       if(round===3){
-        flap=1;txt.textContent="Lassonde, Lassonde, we're by the pond!";box.dataset.done='1'
+        flap=1;txt.textContent='Ravens, let\'s go!';box.dataset.done='1'
         sfx.honk();sfx.success();win()
-      }else{txt.textContent='Nice. The goose adds another beat…';setTimeout(playback,700)}
+      }else{txt.textContent='Nice. The raven adds another beat…';setTimeout(playback,700)}
     }
   })
   playback()

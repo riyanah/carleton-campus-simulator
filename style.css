@@ -1,6 +1,6 @@
 @import '@fontsource-variable/outfit/index.css';
 @import '@fontsource/dm-serif-display/latin-400.css';
-:root{--ink:#142e42;--paper:#fffaf0;--red:#c62c30;color:var(--ink);font:500 16px 'Outfit Variable',sans-serif;background:#abd7ef}
+:root{--ink:#161616;--paper:#f6f4f1;--red:#c8102e;color:var(--ink);font:500 16px 'Outfit Variable',sans-serif;background:#141414}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{margin:0;overflow:hidden;user-select:none;touch-action:none}
@@ -23,8 +23,8 @@ button svg,.location svg,.menu a svg{width:22px;height:22px;display:block;flex:n
 #city{border-left:1px solid #18334940;padding-left:12px;font-weight:450}
 header{position:absolute;top:10%;width:100%;text-align:center;animation:rise .85s both}
 @keyframes rise{from{opacity:0;translate:0 14px}}
-h1{font:400 min(10.3vw,15.4vh)/1 'DM Serif Display',serif;letter-spacing:-.055em;margin:.02em 0 .15em;text-shadow:0 3px 0 #fff6de73}
-.maple{width:min(5.2vh,7vw);fill:var(--red);filter:drop-shadow(0 2px #fff4df9c)}
+h1{font:400 min(8.4vw,13vh)/1 'DM Serif Display',serif;letter-spacing:-.04em;margin:.02em 0 .15em;color:#161616;text-shadow:0 3px 0 #fff6de73}
+.raven{width:min(5.2vh,7vw);fill:var(--red);filter:drop-shadow(0 2px #fff4df9c)}
 .subtitle{display:flex;align-items:center;justify-content:center;gap:1em;text-transform:uppercase;font-size:min(1.5vw,2.45vh);font-weight:650;letter-spacing:.36em;padding-left:.36em}
 .subtitle:before,.subtitle:after{content:'';height:1.5px;width:3.4em;background:currentColor;opacity:.65}
 .menu{position:absolute;bottom:10%;display:grid;gap:14px;left:50%;translate:-50%;animation:rise .8s .25s both;width:clamp(254px,21vw,330px)}
@@ -91,7 +91,7 @@ kbd{position:absolute;top:110%;font:600 13px 'Outfit Variable';color:white;text-
 }
 @media(max-aspect-ratio:4/5){
  header{top:15%}h1{font-size:12.4vw;margin:10px 0 14px}
- .subtitle{font-size:2.6vw}.maple{width:9vw}
+ .subtitle{font-size:2.6vw}.raven{width:9vw}
  .menu{bottom:12%}footer{justify-content:center}footer span{display:none}
 }
 @media(max-height:540px){.menu{bottom:8%;display:flex;width:auto;gap:12px}.menu button,.menu a,#play{font-size:15px;height:42px;white-space:nowrap}footer{bottom:4px}.location{font-size:12px}#interact{bottom:14%}header{top:6%}}

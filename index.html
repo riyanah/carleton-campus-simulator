@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#91c9ec"><title>York University | Campus Simulator</title>
+  <meta name="theme-color" content="#c8102e"><title>Carleton University | Campus Simulator</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -12,14 +12,14 @@
     <canvas id="poster"></canvas>
     <div id="breeze"></div>
     <header>
-      <svg class="maple" viewBox="0 0 100 100"><path d="M48 97l1-22-26 4 3-9L2 49l8-4-4-17 17 4 4-8 13 16-6-31 10 5L50 0l8 15 10-5-7 30 13-16 4 8 16-4-4 17 8 4-24 21 3 9-26-4 2 22Z"/></svg>
-      <h1>York University</h1>
+      <svg class="raven" viewBox="0 0 100 100"><path d="M14 58c8-1 16-12 26-14 8-8 20-12 30-6 4 2 6 8 3 12 8 1 14 8 12 16-2 8-12 12-20 8-1 8-10 16-20 14-6-1-8-8-12-8-8 1-14-6-14-14-2-4-7-7-5-8zM78 46l14-2-10 8z"/></svg>
+      <h1>Carleton University</h1>
       <div class="subtitle">Campus Simulator</div>
     </header>
     <div class="menu">
       <button class="primary" id="play" disabled>Loading campus...</button>
       <button id="custom"><i data-icon="user"></i>Customize character</button>
-      <a href="https://buy.stripe.com/14A3coaun3pZapeeTDeME00" target="_blank" rel="noopener"><i data-icon="heart"></i>Support this project</a>
+      <a href="https://github.com/riyanah/carleton-campus-simulator" target="_blank" rel="noopener"><i data-icon="heart"></i>Source on GitHub</a>
       <span id="error" role="alert"></span>
     </div>
   </section>
@@ -35,8 +35,8 @@
     <div id="stick"><div></div></div>
     <div id="actions">
       <button id="ride" aria-label="Bike"><i data-icon="bike"></i><kbd>B</kbd></button>
-      <button id="car" aria-label="Drive SARIT"><i data-icon="car"></i><kbd>C</kbd></button>
-      <button id="fork" aria-label="Hold a fork"><i data-icon="fork"></i><kbd>F</kbd></button>
+      <button id="car" aria-label="Drive the campus cart"><i data-icon="car"></i><kbd>C</kbd></button>
+      <button id="fork" aria-label="Raise a raven"><i data-icon="fork"></i><kbd>F</kbd></button>
       <button id="jet" aria-label="Jetpack"><i data-icon="jet"></i><kbd>J</kbd></button>
       <button id="jump" aria-label="Jump"><i data-icon="jump"></i><kbd>Space</kbd></button>
     </div>
@@ -44,13 +44,13 @@
     <button id="interact" class="primary" hidden></button>
   </div>
   <div id="top">
-    <div class="location"><i data-icon="pin"></i><span id="place">Keele Campus</span><span id="city">Toronto, ON</span></div>
+    <div class="location"><i data-icon="pin"></i><span id="place">Carleton Campus</span><span id="city">Ottawa, ON</span></div>
     <button id="sound" aria-label="Enable sound"></button>
     <button id="settings" aria-label="Settings"><i data-icon="gear"></i></button>
   </div>
   <div id="toast" role="status"></div>
   <div id="zone" role="status" aria-live="polite"><small>You are in</small><b></b></div>
-  <footer><span>Unofficial campus experience</span><a href="https://buy.stripe.com/14A3coaun3pZapeeTDeME00" target="_blank" rel="noopener">Support the sim</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap contributors</a></footer>
+  <footer><span>Unofficial fan-made experience · not affiliated with Carleton University</span><a href="https://github.com/riyanah/carleton-campus-simulator" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/Naeem404/york-campus-simulator" target="_blank" rel="noopener">York engine</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap contributors</a></footer>
   <dialog><button id="close" aria-label="Close">&times;</button><div id="panel"></div></dialog>
   <script type="module" src="/main.js"></script>
 </body>

@@ -1,10 +1,12 @@
 import * as T from 'three'
 import {paint} from './poster.js'
-import {sites,atlas,elevation,blocked,makeWorld,colleges,venues,entrances,library,ross,central,chapel,venueNamed,streetAt,buildingAt,box,tube,part} from './world.js'
+import {sites,atlas,elevation,blocked,makeWorld,colleges,venues,entrances,library,tower,centre,station,venueNamed,findVenue,streetAt,buildingAt,box,tube,part,train,meta,tunnelLinks} from './world.js'
 import {buildFloor,rise,transit,vertical,levelName} from './inside.js'
 import {colors,student} from './player.js'
 import {initAudio,setAudio,audioReady,sfx,setEngine,setJet} from './sounds.js'
-import {games,benchPress,robotArm,findBook,filmNight,lassondeChant,booksFound} from './games.js'
+import {games,benchPress,robotArm,findBook,filmNight,ravensChant,booksFound} from './games.js'
+import {brand,traditions} from './campus.js'
+import {nearestPortal,portalFor,tunnelBlocked,tunnelFloor,tunnelHeading} from './tunnels.js'
 
 const $=id=>document.getElementById(id)
 const paths={
@@ -15,7 +17,7 @@ const paths={
   gear:'M9 4l1-2h4l1 2 2 1 2-.3 2 3.4-1.4 2v3.8l1.4 2-2 3.4-2-.3-2 1-1 2h-4l-1-2-2-1-2 .3-2-3.4 1.4-2v-3.8L3 8.1l2-3.4L7 5ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
   bike:'M9 16a4 4 0 1 1-8 0 4 4 0 1 1 8 0M23 16a4 4 0 1 1-8 0 4 4 0 1 1 8 0M5 16l5-9 4 9H5m5-9h6l3 9M7 5h4m3-1h3',
   car:'M4 14l1.5-4.5A2 2 0 0 1 7.4 8h9.2a2 2 0 0 1 1.9 1.5L20 14m-16 0h16a1 1 0 0 1 1 1v3h-2.5m-13.5 0H3v-3a1 1 0 0 1 1-1Zm4.5 4a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0Zm12 0a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 0 1 3.6 0Z',
-  fork:'M6 2v7q0 4 6 4t6-4V2m-6 0v20',
+  fork:'M8 21V4m0 2h11l-2.4 3.4L19 13H8',
   jump:'M12 19V3m-7 7 7-7 7 7M5 21h14',
   jet:'M7 4h4v10H7Zm6 0h4v10h-4ZM9 14l-1.5 5M15 14l1.5 5M9 4V2.5m6 1.5V2.5',
   muted:'M3 9h4l6-5v16l-6-5H3ZM17 10l5 5m-5 0 5-5',
@@ -35,19 +37,19 @@ $('sound').onclick=async()=>{
   if(audioReady()){sfx.ding();setEngine(driving?'car':riding?'bike':jetpack?'jet':null)}
 }
 for(let i=0;i<21;i++){
-  const leaf=document.querySelector('.maple').cloneNode(true)
-  leaf.style.cssText=`left:${Math.random()*117-18}%;width:${9+Math.random()*23}px;fill:${['#d53919','#fa9020','#fdba31'][i%3]};animation-duration:${8+Math.random()*8}s;animation-delay:-${Math.random()*16}s`
+  const leaf=document.querySelector('.raven').cloneNode(true)
+  leaf.style.cssText=`left:${Math.random()*117-18}%;width:${12+Math.random()*22}px;fill:${['#c8102e','#1a1a1a','#f4f1ea'][i%3]};animation-duration:${8+Math.random()*8}s;animation-delay:-${Math.random()*16}s`
   $('breeze').append(leaf)
 }
 const dialog=document.querySelector('dialog'),panel=$('panel'),world=$('world')
 const playText='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 4q0-3 3-1l13 8q2 1 0 2L8 21q-3 2-3-1Z"/></svg>Play'
-const style=JSON.parse(localStorage.getItem('york-style')||'null')||Object.fromEntries(Object.entries(colors).map(([key,v])=>[key,v[0]]))
+const style=JSON.parse(localStorage.getItem(brand.storage+'-style')||'null')||Object.fromEntries(Object.entries(colors).map(([key,v])=>[key,v[0]]))
 if(!colors.Body.includes(style.Body))style.Body=style.Body==='Petite'?'Slim':'Average'
 style.Gender??='Neutral'
-const visited=new Set(JSON.parse(localStorage.getItem('york-trail')||'[]'))
+const visited=new Set(JSON.parse(localStorage.getItem(brand.storage+'-trail')||'[]'))
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.07,800)
 let renderer,updateWorld,playing=false,player=student(style),riding=false,holding=false,night=false,quality=1,driving=false,walkAmt=0,faceYaw=0,camLen=4.4,jetpack=false,jetHeld=false,thrust=0,bumpAt=0,shake=0
-const unlocks=new Set(JSON.parse(localStorage.getItem('york-unlocks')||'[]'))
+const unlocks=new Set(JSON.parse(localStorage.getItem(brand.storage+'-unlocks')||'[]'))
 let yaw=0,pitch=.14,phase=0,jump=0,velocity=0,t=0,nearest=-1,dist=0,boost=0,lastStep=0,lastPlace='',zoneAt=-9
 let toastTimer,arcadeTimer,resizeTimer
 const p=new T.Vector3(),keys=new Set(),joy={x:0,y:0},fly={x:0,z:0}
@@ -62,13 +64,18 @@ function tag(text){
   s.scale.set(2.9,.59,1);s.position.y=2.62
   return s
 }
+function beside(re,dist=6){
+  const v=findVenue(re)
+  if(!v)return null
+  return {x:v.x+Math.sin(v.angle)*dist,z:v.z+Math.cos(v.angle)*dist,a:v.angle+Math.PI}
+}
 const castSpec=[
-  {name:'CEO of York University',x:13,z:73,a:2.9,prop:'lanyard',style:{Body:'Broad',Gender:'Man',Hoodie:'#23262b',Hair:'#1c1717',Skin:'#a5683f'},line:'"Welcome to my campus. The fork? That was my idea. You\'re welcome."'},
-  {name:'Jackie Wang',x:-119,z:300,a:.6,prop:'glasses',style:{Body:'Average',Gender:'Man',Hoodie:'#24446e',Hair:'#151312',Skin:'#d9a074'},line:'Jackie Wang: "Beautiful day on campus. The geese still owe me twenty dollars."'},
-  {name:'SpeakerLegend',x:10,z:12,a:-.5,prop:'speaker',style:{Body:'Average',Gender:'Man',Hoodie:'#7d94ab',Hair:'#211b1b',Skin:'#a56f45'},line:'SpeakerLegend: "Every walk needs a soundtrack. Volume stays respectful. Legend stays loud."'},
-  {name:'Jawbreaker Girl',x:110,z:-25,a:2.4,prop:'orb',style:{Body:'Slim',Gender:'Woman',Hoodie:'#efd4dc',Hair:'#171315',Skin:'#bd8258'},line:'Jawbreaker Girl: "Six layers in. This jawbreaker is basically a planet now."'},
-  {name:'CityBoyJJ',x:213,z:11,a:-1.2,prop:'chain',style:{Body:'Slim',Gender:'Man',Hoodie:'#1e2026',Hair:'#1a1616',Skin:'#8a5230'},line:'CityBoyJJ: "City boy semester — straight A\'s in vibes, minor in poutine."'}
-]
+  beside(/^MacOdrum/)&&{...beside(/^MacOdrum/),name:'Raven Guide',prop:'lanyard',style:{Body:'Average',Gender:'Woman',Hoodie:'#c8102e',Hair:'#1c1717',Skin:'#d9a074'},line:'Raven Guide: "MacOdrum is straight through the tunnel if the wind is mean."'},
+  beside(/^Carleton Station/)&&{...beside(/^Carleton Station/,8),name:'Line Two',prop:'none',style:{Body:'Slim',Gender:'Man',Hoodie:'#1a1a1a',Hair:'#211b1b',Skin:'#a56f45'},line:'Line Two: "Southbound is this platform. Dow\'s Lake is the next stop north, off the map."'},
+  beside(/^Nicol/)&&{...beside(/^Nicol/),name:'Case Partner',prop:'glasses',style:{Body:'Average',Gender:'Neutral',Hoodie:'#f4f1ea',Hair:'#603525',Skin:'#b46d45'},line:'Case Partner: "Nicol\'s atrium in here is a sketch, not the real floor plan. The coffee is real in spirit."'},
+  beside(/^Nideyin/)&&{...beside(/^Nideyin/,7),name:'Tunnel Regular',prop:'none',style:{Body:'Slim',Gender:'Woman',Hoodie:'#1a1a1a',Hair:'#171315',Skin:'#f1ba86'},line:'Tunnel Regular: "January rule: if it is above ground, you are lost."'},
+  beside(/^Athletics Building/)&&{...beside(/^Athletics Building/),name:'Sixth Player',prop:'none',style:{Body:'Broad',Gender:'Man',Hoodie:'#c8102e',Hair:'#1a1616',Skin:'#8a5230'},line:'Sixth Player: "Ravens. That is the whole sentence."'}
+].filter(Boolean)
 const cast=castSpec.map((c,i)=>{
   const m=student(c.style),{body,arms,fork}=m.userData
   const y=elevation(c.x,c.z)
@@ -105,7 +112,7 @@ inside.fog=new T.Fog('#e9dbc9',32,96)
 const keyLight=new T.DirectionalLight('#fff2db',1.64)
 keyLight.position.set(4,9,3)
 inside.add(new T.HemisphereLight('#fff7ed','#d5b89b',1.82),keyLight)
-let venue=null,floor=1,room=null,ride=null,focus=null,firstPerson=false,roof=false
+let venue=null,floor=1,room=null,ride=null,focus=null,firstPerson=false,roof=false,under=false,sprint=null
 const activeScene=()=>room?inside:scene
 scene.add(player)
 function message(text){
@@ -157,7 +164,7 @@ function customize(){
     if(playing)renderer.render(activeScene(),camera)
   }catch{$('avatar').hidden=true}
   for(const b of panel.querySelectorAll('[data-key]'))b.onclick=()=>{
-    style[b.dataset.key]=b.dataset.color;localStorage.setItem('york-style',JSON.stringify(style))
+    style[b.dataset.key]=b.dataset.color;localStorage.setItem(brand.storage+'-style',JSON.stringify(style))
     player.removeFromParent();player=student(style);activeScene().add(player);customize()
   }
 }
@@ -166,24 +173,24 @@ $('settings').onclick=()=>{
   modal(`<h2>Settings</h2>
     <label>Time of day<select id="day"><option>Afternoon</option><option>Golden hour</option></select></label>
     <label>Graphics<select id="quality"><option>Low</option><option>Medium</option><option>High</option></select></label>
-    <p>Move with WASD or arrows. Drag to look. Shift runs, Space jumps, B toggles your bike, C drives the SARIT and F holds a fork. J straps on the jetpack — hold Space to rocket forward over the rooftops. M opens the map, G lists buildings. Use E at a stop or door.</p>
+    <p>Move with WASD or arrows. Drag to look. Shift runs, Space jumps, B toggles your bike, C drives the campus cart and F raises a raven. J straps on the jetpack — hold Space to fly. M opens the map, G lists buildings. Use E at a stop, a train, or a door. Tunnel routes follow OpenStreetMap centerlines.</p>
     <p>On touchscreens, move with the left stick, swipe to look and tap the action buttons. Tap the minimap to travel.</p>
     <button id="edit">Customize character</button>${playing?'<button id="home">Return to title</button>':''}<button id="save" class="primary">Done</button>
-    <p><small>Elevation: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">Mapzen Terrain Tiles</a>. Map: &copy; OpenStreetMap contributors. <a href="/keele-data.json" download>Download map data (ODbL 1.0)</a>.</small></p>`)
+    <p><small>Elevation: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">Mapzen Terrain Tiles</a>. Map: &copy; OpenStreetMap contributors. <a href="/carleton-data.json" download>Download map data (ODbL 1.0)</a>. Unofficial fan project, not affiliated with Carleton University.</small></p>`)
   $('quality').selectedIndex=quality;$('day').selectedIndex=+night
   $('day').onchange=e=>night=!!e.target.selectedIndex
   $('quality').onchange=e=>{quality=e.target.selectedIndex;resize()}
   $('edit').onclick=customize;$('save').onclick=()=>dialog.close()
   if(playing)$('home').onclick=()=>{
     clearInterior();playing=false;dialog.close();$('title').hidden=false;$('hud').hidden=true
-    document.body.classList.remove('playing');$('place').textContent='Keele Campus';$('toast').textContent='';resize()
+    document.body.classList.remove('playing');$('place').textContent=brand.place;$('toast').textContent='';resize()
   }
 }
 function travel(index){
   clearInterior()
   const [,x,z,angle]=sites[index]
   setEngine(jetpack?'jet':null);if(driving){driving=false;$('car').classList.remove('on')}
-  p.set(x,elevation(x,z),z);yaw=angle;pitch=index===3?.04:index>=4&&index<=7?-.055:.085;velocity=jump=0;player.rotation.y=-angle
+  p.set(x,elevation(x,z),z);yaw=angle;pitch=.08;velocity=jump=0;player.rotation.y=-angle
   dialog.close();locate();message('')
 }
 function map(){
@@ -191,8 +198,8 @@ function map(){
   modal(`<h2>Campus map</h2><canvas id="atlas" width="800" height="460"></canvas>
     <p>Fast travel to a stop. Try each activity to collect all nine stamps.</p><div class="destinations">${sites.map(([name],i)=>`<button>${visited.has(i)?'&#10003; ':''}${i+1}. ${name}</button>`).join('')}</div>${badges()}`)
   const c=$('atlas').getContext('2d')
-  const scale=Math.min(1,370/Math.max(370,Math.abs(p.x)),210/Math.max(210,Math.abs(p.z-124)))
-  c.translate(400,230);c.scale(scale,scale);c.translate(0,-124)
+  const scale=Math.min(1,370/Math.max(370,Math.abs(p.x)),210/Math.max(210,Math.abs(p.z)))
+  c.translate(400,230);c.scale(scale,scale)
   c.drawImage(atlas.canvas,-1280,-1280)
   c.textAlign='center';c.font='bold 17px sans-serif'
   sites.forEach(([name,x,z],i)=>{
@@ -219,14 +226,16 @@ function zone(name){
   if(name===lastPlace||t<zoneAt)return
   lastPlace=name;zoneAt=t+3.4;banner(name)
 }
-const traditions={
-  'Norman Bethune College':'Bethune Dragons • Dragonweek once featured Waterwars and Torch Day.',
-  'Stong College':'Stong Spartans • Frosh has included a Toronto scavenger hunt.',
-  'Winters College':'Winters • Nuit Blanche is the college’s own art crawl.',
-  'McLaughlin College':'Mac × Winters • A frosh lip sync battle!'
-}
-const destinations=[[-30,79],[7,9],[56,16],[224,2],[302,47],[-27,233],[-117,302],[-279,212],[-335,276]]
 function locate(){
+  if(under){
+    const portal=nearestPortal(p.x,p.z,18)
+    const place=portal?`Tunnels · ${portal.building}`:'Tunnels'
+    $('place').textContent=place
+    if(playing)zone(place)
+    $('levels').innerHTML=icon('layers')+'Underground'
+    $('interact').hidden=true
+    return
+  }
   if(venue){
     $('place').textContent=venue.name
     if(playing)zone(venue.name)
@@ -236,19 +245,18 @@ function locate(){
   }
   dist=Infinity
   sites.forEach(([,x,z],i)=>{
-    const [a,b]=destinations[i]
-    const d=Math.min(Math.hypot(x-p.x,z-p.z),Math.hypot(a-p.x,b-p.z))
+    const d=Math.hypot(x-p.x,z-p.z)
     if(d<dist){dist=d;nearest=i}
   })
   const college=colleges.find(([,x,z])=>Math.hypot(p.x-x,p.z-z)<57)?.[0]
   if(college!==lastCollege&&traditions[college])message(traditions[college])
   lastCollege=college
-  const place=focus?.kind==='outside'?focus.data.name:dist<14?sites[nearest][0]:buildingAt(p.x,p.z)||streetAt(p.x,p.z)||college||(dist<42?sites[nearest][0]:'Keele Campus')
+  const place=focus?.kind==='outside'?focus.data.name:dist<14?sites[nearest][0]:buildingAt(p.x,p.z)||streetAt(p.x,p.z)||college||(dist<42?sites[nearest][0]:brand.place)
   $('place').textContent=place
   if(playing&&focus?.kind!=='outside'&&!place.startsWith('Near '))zone(place)
-  $('progress').textContent=`Fall trail  ${visited.size} / ${sites.length}${unlocks.size?`   •   Collectibles ${unlocks.size} / ${Object.keys(games).length}`:''}`
-  $('interact').hidden=dist>13
-  $('interact').textContent=sites[nearest][4]+(matchMedia('(pointer:coarse)').matches?'':'  [E]')
+  $('progress').textContent=`Campus trail  ${visited.size} / ${sites.length}${unlocks.size?`   •   Collectibles ${unlocks.size} / ${Object.keys(games).length}`:''}`
+  $('interact').hidden=dist>13||!sites[nearest]
+  $('interact').textContent=(sites[nearest]?.[4]||'')+(matchMedia('(pointer:coarse)').matches?'':'  [E]')
 }
 function radar(){
   const c=$('radar').getContext('2d')
@@ -268,48 +276,48 @@ function radar(){
 }
 function stamp(i){
   const fresh=!visited.has(i)
-  visited.add(i);localStorage.setItem('york-trail',JSON.stringify([...visited]));locate()
-  if(fresh&&visited.size===sites.length)message('9/9 • Fall trail complete! You can definitely hold a fork.')
+  visited.add(i);localStorage.setItem(brand.storage+'-trail',JSON.stringify([...visited]));locate()
+  if(fresh&&visited.size===sites.length)message(`${sites.length}/${sites.length} · Campus trail complete.`)
 }
 function arcade(){
-  modal('<h2>The Break Room</h2><p>First Student Centre &middot; Arcade</p><p id="score">Catch 5 leaves in 10 seconds. Tap the leaf to start.</p><div id="game" style="position:relative;height:260px;border-radius:18px;background:linear-gradient(155deg,#201c42,#832b58)"><button id="target" aria-label="Catch leaf" style="width:60px;height:60px;padding:8px;position:absolute;top:32%;left:40%;margin:0">'+document.querySelector('.maple').outerHTML+'</button></div>')
+  const index=sites.findIndex(s=>s[6]==='arcade')
+  modal('<h2>Nideyinàn</h2><p>Catch the ravens</p><p id="score">Catch 5 ravens in 10 seconds. Tap a raven to start.</p><div id="game" style="position:relative;height:260px;border-radius:18px;background:linear-gradient(155deg,#1a1a1a,#6e1220)"><button id="target" aria-label="Catch raven" style="width:60px;height:60px;padding:8px;position:absolute;top:32%;left:40%;margin:0">'+document.querySelector('.raven').outerHTML+'</button></div>')
   let count=0
   $('target').onclick=()=>{
     if(!count)arcadeTimer=setTimeout(()=>{$('score').textContent='Time is up! Tap to try again.';count=0},10000)
     $('score').textContent=`${++count} / 5 caught`
-    if(count===5){dialog.close();message('Break Room high five!');stamp(1);return}
+    if(count===5){dialog.close();message('Five ravens. The quad notices.');stamp(Math.max(0,index));return}
     $('target').style.left=75*Math.random()+'%';$('target').style.top=75*Math.random()+'%'
   }
 }
 function interact(){
-  if(venue||dist>13)return
-  if(nearest===1)return arcade()
-  if(nearest===0&&!holding)$('fork').click()
-  if(nearest===2||nearest===5)boost=t+30
-  const i=nearest
-  if(i===3)map()
-  else message(['If you can hold a fork, you can go to York!',null,'Hot dog acquired! 30 seconds of extra speed.',null,'Your pitch: umbrellas that follow you. Funded!','Break Cafe coffee! 30 seconds of extra speed.','The court finds you not guilty of skipping class.','Lassonde, Lassonde, we’re by the pond!','Honk! The Stong Pond geese approve.'][i])
-  stamp(i)
+  if(venue||under||train.riding||dist>13)return
+  const action=sites[nearest]?.[6]
+  if(action==='arcade')return arcade()
+  if(action==='pennant'&&!holding)$('fork').click()
+  if(action==='boost')boost=t+30
+  message(sites[nearest][5]||sites[nearest][0])
+  stamp(nearest)
 }
 $('interact').onclick=interact
-const gameBuilders={bench:benchPress,robot:robotArm,book:findBook,film:filmNight,chant:lassondeChant}
+const gameBuilders={bench:benchPress,robot:robotArm,book:findBook,film:filmNight,chant:ravensChant}
 function playGame(key){
   const g=games[key]
   modal(`<h2>${g.title}</h2><p class="caption">${g.venue} · Campus collectible ${unlocks.has(key)?'· already unlocked':''}</p><p>${g.desc}</p>`)
   panel.append(gameBuilders[key](()=>{
-    unlocks.add(key);localStorage.setItem('york-unlocks',JSON.stringify([...unlocks]))
+    unlocks.add(key);localStorage.setItem(brand.storage+'-unlocks',JSON.stringify([...unlocks]))
     locate()
     const badge=document.createElement('p');badge.className='caption'
     badge.innerHTML=`★ ${g.title} unlocked — ${unlocks.size} of ${Object.keys(games).length} collectibles`
     panel.append(badge)
     message(`Unlocked: ${g.title}!`)
-    if(unlocks.size===Object.keys(games).length)message('All collectibles unlocked — full Keele legend.')
+    if(unlocks.size===Object.keys(games).length)message('All collectibles unlocked.')
   },floor))
 }
 function clearInterior(){
   pause()
   room?.dispose();ride?.preview?.dispose()
-  room=ride=venue=focus=null;roof=false;floor=1
+  room=ride=venue=focus=null;roof=false;under=false;floor=1
   scene.add(player)
   for(const el of ['journey','levels','exit','entry'])$(el).hidden=true
   $('ride').hidden=$('car').hidden=$('jet').hidden=$('progress').hidden=false
@@ -328,6 +336,41 @@ function outside(v,faceDoor=false){
   const x=v.x+Math.sin(v.angle)*3.3,z=v.z+Math.cos(v.angle)*3.3
   spawn(x,elevation(x,z),z,faceDoor?-v.angle:Math.PI-v.angle)
 }
+function enterTunnel(name){
+  const link=portalFor(name)||tunnelLinks.find(l=>l.building===name)
+  if(!link)return message('No mapped tunnel reaches this building.')
+  clearInterior()
+  under=true
+  if(riding)$('ride').click()
+  if(driving){driving=false;$('car').classList.remove('on')}
+  if(jetpack){jetpack=false;$('jet').classList.remove('on')}
+  document.body.classList.add('indoors')
+  $('hint').hidden=$('ride').hidden=$('car').hidden=$('jet').hidden=$('progress').hidden=true
+  $('levels').hidden=true
+  $('exit').hidden=false
+  $('exit').innerHTML=icon('door')+'Leave tunnels'
+  scene.add(player)
+  sprint={from:name,t0:t}
+  spawn(link.x,tunnelFloor(link.x,link.z,elevation),link.z,tunnelHeading(link.x,link.z))
+  message(link.confidence==='osm'?`${link.tunnel} · OpenStreetMap centerline`:`Approximate · the centerline is ${link.distance} m from ${name}`)
+  setEngine(null)
+}
+function leaveTunnel(){
+  const portal=nearestPortal(p.x,p.z,14)
+  const x=p.x,z=p.z
+  const from=sprint
+  under=false
+  clearInterior()
+  let sx=x,sz=z
+  const v=portal&&venueNamed(portal.building)
+  if(blocked(sx,sz,.4)&&v){sx=v.x+Math.sin(v.angle)*3.6;sz=v.z+Math.cos(v.angle)*3.6}
+  spawn(sx,elevation(sx,sz),sz,yaw)
+  if(from&&portal&&portal.building!==from.from){
+    const dt=t-from.t0
+    message(dt<90?`Tunnel sprint ${from.from} → ${portal.building} in ${Math.round(dt)}s.`:`Surfaced near ${portal.building}.`)
+  }
+  sprint=null
+}
 function enter(v,f=1){
   clearInterior()
   venue=v;floor=f;roof=f==='roof'
@@ -339,7 +382,8 @@ function enter(v,f=1){
   $('levels').hidden=$('exit').hidden=false
   $('exit').innerHTML=icon('door')+(roof?'Leave rooftop':transit(v)?'Exit station':'Exit building')
   if(roof){
-    spawn(-97,ross.roofHeight,114,1.38)
+    const [x,z]=tower.roofPoint||[tower.x,tower.z]
+    spawn(x,tower.roofHeight,z,0)
   }else{
     room=buildFloor(v,f);inside.add(room.root,player)
     spawn(0,0,room.D-4,0)
@@ -378,9 +422,9 @@ function drawPlan(c,full){
 }
 function floorGuide(){
   const levels=Array.from({length:venue.floors},(_,i)=>i+1)
-  if(venue.name===ross.name)levels.push('roof')
+  if(tower&&venue===tower)levels.push('roof')
   const links=room?.actions.filter(a=>a.kind==='door'&&a.data.kind==='link')||[]
-  modal(`<h2>${venue.name}</h2><p class="caption">${roof?'Simulated rooftop access':transit(venue)?'TTC levels · illustrated layout':venue.name===library.name?'York study zones · illustrated layout':'Illustrative interior · not a navigation map'}</p>
+  modal(`<h2>${venue.name}</h2><p class="caption">${roof?'Roof walk · illustrative':transit(venue)?'O-Train Line 2 · illustrated station':venue===library?'MacOdrum study zones · illustrative':'Illustrative interior · not a floor plan'}</p>
     ${room?'<canvas id="plan" width="650" height="436"></canvas>':''}
     <h3>Elevator</h3><div class="levelGrid">${levels.map(n=>`<button ${n===floor?'class="here" disabled':''}>${n==='roof'?'Rooftop':`${n} · ${levelName(venue,n)}`}</button>`).join('')}</div>
     ${links.length?'<h3>Connecting halls</h3>':''}${links.map(a=>`<button class="linkDoor">${a.text}</button>`).join('')}
@@ -391,11 +435,11 @@ function floorGuide(){
   $('returnOutside').onclick=()=>outside(venue)
 }
 function directory(){
-  const pinned=[library,ross,chapel,central,venueNamed('Vari Hall'),venueNamed('York Lanes'),venueNamed('York University'),venueNamed('Pioneer Village')].filter(Boolean)
+  const pinned=[library,tower,centre,station,findVenue(/^Nicol/),findVenue(/^Richcraft/),findVenue(/^Loeb/),findVenue(/^Azrieli Theatre/),findVenue(/^Mackenzie/),findVenue(/^Athletics Building$/)].filter(Boolean)
   const seen=new Set(pinned.map(v=>v.name))
   const rest=venues.filter(v=>!pinned.includes(v)&&!seen.has(v.name)&&seen.add(v.name)).sort((a,b)=>a.name.localeCompare(b.name))
   const list=[...pinned,...rest]
-  modal(`<h2>Explore Keele</h2><p class="caption">Enter a building or travel to its door. Interiors are approximate, not official floor plans.</p>
+  modal(`<h2>Explore Carleton</h2><p class="caption">Enter a building or stand outside its door. Interiors are illustrative, not official floor plans.</p>
     <input id="query" placeholder="Search buildings and stations" aria-label="Search buildings" type="search"><div id="results"></div>`)
   function filter(){
     const matches=list.filter(v=>v.name.toLowerCase().includes($('query').value.trim().toLowerCase()))
@@ -403,10 +447,10 @@ function directory(){
     if(!matches.length)$('results').textContent='No buildings match.'
     for(const v of matches){
       const row=document.createElement('div'),go=document.createElement('button'),door=document.createElement('button')
-      go.textContent=v.name+(transit(v)?' Station':'')
+      go.textContent=v.name
       const sub=document.createElement('small')
       const away=Math.round(Math.hypot(v.x-p.x,v.z-p.z))
-      sub.textContent=(v===chapel?'144 Central Square':`${v.floors} ${v.floors===1?'level':'levels'}${v===ross?' + rooftop':''} · ${v.mapped?'Mapped entrance':'Estimated entrance'}`)+` · ${away}m away`
+      sub.textContent=`${v.floors} ${v.floors===1?'level':'levels'}${v===tower?' + roof':''}${portalFor(v.name)?' · tunnel':''} · ${v.mapped?'Mapped entrance':'Estimated entrance'} · ${away}m away`
       go.append(sub);go.onclick=()=>enter(v)
       door.textContent='Outside';door.onclick=()=>outside(v,true)
       row.append(go,door);$('results').append(row)
@@ -415,15 +459,19 @@ function directory(){
   $('query').oninput=filter;filter()
 }
 $('directory').onclick=directory
-$('exit').onclick=()=>outside(venue)
+$('exit').onclick=()=>under?leaveTunnel():outside(venue)
 $('levels').onclick=floorGuide
 $('view').onclick=()=>{$('view').classList.toggle('on',firstPerson=!firstPerson)}
 function nearestAction(){
   if(ride)return
   focus=null
   let best=Infinity
-  if(roof){
-    if(Math.hypot(p.x+100,p.z-108)<8)focus={kind:'lift',text:'Ross elevator'}
+  if(under){
+    const portal=nearestPortal(p.x,p.z,3.6)
+    if(portal)focus={kind:'tunnel-exit',text:`Enter ${portal.building}`,data:portal}
+  }else if(roof){
+    const [hx,hz]=tower?.roofPoint||[p.x,p.z]
+    if(Math.hypot(p.x-hx,p.z-hz)<7)focus={kind:'lift',text:'Dunton elevator'}
   }else if(room){
     for(const a of room.actions){
       const d=Math.hypot(a.x-p.x,a.z-p.z)
@@ -447,10 +495,24 @@ function nearestAction(){
   $('entry').textContent=prefix+focus.text+(matchMedia('(pointer:coarse)').matches?'':'  [E]')
 }
 function useAction(){
+  if(train.riding){train.riding=false;message('Stepped off Line 2.');return}
   if(ride)return
   nearestAction()
   if(!focus)return interact()
   const {kind,data}=focus
+  if(kind==='tunnel')return enterTunnel(venue?.name||data?.building)
+  if(kind==='tunnel-exit'){
+    const name=data.building,v=venueNamed(name)
+    const from=sprint
+    sprint=null;under=false
+    if(from&&name!==from.from){
+      const dt=t-from.t0
+      message(dt<90?`Tunnel sprint to ${name} in ${Math.round(dt)}s.`:`${name}, from the tunnels.`)
+    }
+    if(v)enter(v)
+    else leaveTunnel()
+    return
+  }
   if(kind==='meet'){data.greet=t+2.2;sfx.hey();return message(data.line)}
   if(kind==='lift')return floorGuide()
   if(kind==='arcade')return arcade()
@@ -470,8 +532,8 @@ function useAction(){
     yaw=data===1?0:Math.PI;pitch=vertical(venue)*data>0?-.18:.42
   }
   if(kind==='train'){
-    ride.duration=3.5
-    $('journey').hidden=false;$('journey').textContent=`Line 1    •    ${venue.name}  →  ${data.name}`
+    ride.duration=2.4
+    $('journey').hidden=false;$('journey').textContent=`O-Train Line 2    •    Carleton`
   }
 }
 $('entry').onclick=useAction
@@ -491,18 +553,21 @@ function advanceRide(dt){
   if(kind==='step'){
     room.dispose();room=preview;room.root.position.y=0
     floor+=data;p.y=0;ride=null;pitch=.08;locate();message(levelName(venue,floor))
-  }else if(kind==='train')enter(data,data.floors)
+  }else if(kind==='train'){
+    $('journey').hidden=true;ride=null
+    outside(station||venue)
+    train.riding=true
+    message('Line 2 is moving along the Ellwood track. E steps off.')
+  }
   else if(kind==='outside')enter(data)
   else if(data.kind==='exit')outside(venue)
   else if(data.kind==='link')enter(data.data)
   else{data.open=false;ride=null;floorGuide()}
 }
 function collision(x,z,pad,cam){
+  if(under)return tunnelBlocked(x,z,pad)
   if(room)return room.blocked(x,z,pad,cam)
-  if(roof){
-    if(Math.abs(x+100)<3&&Math.abs(z-108)<2.7)return true
-    return blocked(x,z,0,true)!=='Ross Building'
-  }
+  if(roof)return blocked(x,z,0,true)!==(tower?.name||'Dunton Tower')
   return blocked(x,z,pad,cam)
 }
 $('ride').onclick=()=>{
@@ -512,12 +577,12 @@ $('ride').onclick=()=>{
   setEngine(riding?'bike':driving?'car':jetpack?'jet':null)
 }
 $('car').onclick=()=>{
-  if(room||roof)return message('SARIT only runs outdoors.')
+  if(room||roof||under)return message('The campus cart stays outdoors.')
   $('car').classList.toggle('on',driving=!driving)
   if(driving&&riding){riding=false;$('ride').classList.remove('on')}
   if(driving&&jetpack){jetpack=false;$('jet').classList.remove('on')}
   setEngine(driving?'car':riding?'bike':jetpack?'jet':null)
-  if(driving){sfx.ding();message('SARIT electric drive  ·  32 km/h  ·  C to park')}
+  if(driving){sfx.ding();message(brand.vehicleNote)}
 }
 $('fork').onclick=()=>{$('fork').classList.toggle('on',holding=!holding)}
 $('jet').onclick=()=>{
@@ -567,7 +632,7 @@ function move(dt){
   const speed=driving?32/3.6:(riding?7:down('ShiftLeft','ShiftRight')?6:3.6)*(boost>t?1.6:1)
   const step=dt*speed*Math.min(1,mag)/Math.max(1,mag)
   const dx=step*(x*Math.cos(yaw)-z*Math.sin(yaw)),dz=step*(x*Math.sin(yaw)+z*Math.cos(yaw))
-  const firing=jetpack&&!room&&!roof&&(keys.has('Space')||jetHeld)
+  const firing=jetpack&&!room&&!roof&&!under&&!train.riding&&(keys.has('Space')||jetHeld)
   thrust+=((firing?1:0)-thrust)*Math.min(1,dt*6)
   if(firing){
     fly.x+=dt*(Math.sin(yaw)*16+x*26)
@@ -580,10 +645,11 @@ function move(dt){
   }
   const oldX=p.x,oldZ=p.z
   const pad=driving?.68:.36
-  if(ride)advanceRide(dt)
+  if(train.riding){p.x=train.x;p.z=train.z}
+  else if(ride)advanceRide(dt)
   else if(jetpack&&jump>30){
-    p.x=T.MathUtils.clamp(p.x+dx+fly.x*dt,-1148,838)
-    p.z=T.MathUtils.clamp(p.z+dz+fly.z*dt,-851,738)
+    p.x=T.MathUtils.clamp(p.x+dx+fly.x*dt,meta.bounds.x0+8,meta.bounds.x1-8)
+    p.z=T.MathUtils.clamp(p.z+dz+fly.z*dt,meta.bounds.z0+8,meta.bounds.z1-8)
   }else{
     const stuck=collision(p.x,p.z,0),fast=Math.hypot(fly.x,fly.z)
     if(!collision(p.x+dx+fly.x*dt,p.z,pad)||stuck)p.x+=dx+fly.x*dt
@@ -613,7 +679,9 @@ function move(dt){
   if(landing){sfx.thunk();shake=Math.max(shake,.5)}
   if(jetpack)setJet(thrust)
   if(!jump)velocity=0
-  if(!room)p.y=roof?ross.roofHeight:elevation(p.x,p.z)
+  if(train.riding){p.y=elevation(p.x,p.z)+1.15;faceYaw=train.angle;player.rotation.y=faceYaw}
+  else if(under)p.y=tunnelFloor(p.x,p.z,elevation)
+  else if(!room)p.y=roof?tower.roofHeight:elevation(p.x,p.z)
   else if(!ride)p.y=0
   player.position.copy(p);player.position.y+=jump
   walkAmt+=((mag>.18?1:0)-walkAmt)*Math.min(1,dt*9)
@@ -655,7 +723,7 @@ function tick(now){
   if(!dialog.open){
     t+=dt;move(dt)
     if(room)room.animate(t,dt)
-    else updateWorld(p,t,night)
+    else updateWorld(p,t,night,under)
     if(now>=refresh){nearestAction();locate();radar();refresh=now+110}
     renderer.render(activeScene(),camera)
   }
@@ -677,4 +745,4 @@ $('play').onclick=async()=>{
   }
   $('play').innerHTML=playText;$('play').disabled=false
 }
-if(import.meta.env.DEV)window.york={travel,sites,blocked,p,camera,enter,venues,entrances,collision,spawn,useAction,cast,stats:()=>renderer.info.render,state:()=>({room,venue,floor,ride,focus,jetpack,jump,fly:{...fly},jetHeld,thrust,space:keys.has('Space'),velocity})}
+if(import.meta.env.DEV)window.campus={travel,sites,blocked,p,camera,enter,venues,entrances,collision,spawn,useAction,cast,stats:()=>renderer.info.render,state:()=>({room,venue,floor,ride,focus,under,jetpack,jump,fly:{...fly},jetHeld,thrust,space:keys.has('Space'),velocity})}

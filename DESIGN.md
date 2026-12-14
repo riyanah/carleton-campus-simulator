@@ -1,9 +1,9 @@
-# York University | Campus Simulator
+# Carleton University | Campus Simulator
 
-Keele campus, Toronto. Core map: 43.768 to 43.779 N, 79.514 to 79.494 W. Origin 43.7738, -79.503. Desktop and mobile, static Vercel target.
+Ottawa. Map bbox about 45.3785 to 45.3960 N, 75.7060 to 75.6875 W. Origin 45.3876, -75.6960. Desktop and mobile.
 
-> I want it to be fall good vibes colorful and nice. lots of fall colors beutiful sky and nice breezed
+Carleton red `#c8102e`, black `#1a1a1a`, and warm paper `#f6f4f1`. Late-autumn light, concrete academic blocks, Dunton’s red crown, the Rideau beside the quad, O-Train Line 2 along the Ellwood Subdivision.
 
-Maple red #ba3030, amber #ffac32, sky #80c9ef and cream #fff2cd. Long afternoon shadows and windblown leaves. A relaxed third-person walk or bike ride, with a fork salute, a campus trail, the Lassonde chant by Stong Pond, a hot dog cart and a Break Room arcade challenge.
+Priority landmarks: Dunton Tower, MacOdrum Library, Nideyinàn, Nicol Building, Richcraft Hall, Loeb, Azrieli Theatre, Mackenzie, Herzberg, Minto Centre, Tory, Southam, Paterson, Architecture, Athletics, Carleton Station.
 
-Priority: Bergeron, Vari Hall, Second Student Centre, First Student Centre, Schulich, Osgoode, York University Station.
+Unofficial fan project. Not a wayfinding tool.

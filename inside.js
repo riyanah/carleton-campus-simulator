@@ -1,16 +1,21 @@
 import * as T from 'three'
-import {central,chapel,library,ross,venueNamed} from './world.js'
+import {library,tower,venueNamed} from './world.js'
 import {games,booksFound} from './games.js'
+import {roomsFor} from './campus.js'
+import {portalFor} from './tunnels.js'
 
 export const rise=4.8
 export const transit=v=>v.kind==='train_station'
 export const vertical=v=>transit(v)?-1:1
 export const usesSteps=v=>v.name===library.name||transit(v)
 export const levelName=(v,f)=>{
-  if(f==='roof')return 'Rooftop'
-  if(transit(v))return (v.floors===4?['Street','Upper concourse','Lower concourse','Platform']:['Street','Mezzanine','Platform'])[f-1]
-  if(v.name===library.name)return ['Atrium','Learning Commons','Group study','Silent study','Quiet study'][f-1]
-  if(v.name===ross.name&&f===2)return 'Ross Podium'
+  if(f==='roof')return 'Observation roof'
+  if(transit(v))return ['Concourse','Platform'][f-1]||`Level ${f}`
+  if(library&&v.name===library.name)return ['Entrance','Learning Commons','Stacks','Research','Quiet study'][f-1]||`Floor ${f}`
+  if(/Nideyin/.test(v.name)&&f===1)return 'Concourse'
+  if(/Nicol/.test(v.name)&&f===1)return 'Atrium'
+  if(/Richcraft/.test(v.name)&&f===1)return 'Lecture level'
+  if(/Athletics|Fieldhouse|Gym|Ice House/.test(v.name))return 'Field level'
   return `Floor ${f}`
 }
 const yellow='#ffbe28',red='#ae2431',oak='#bd8857',ink='#202f3b',ivory='#f7edda',metal='#9da9ad',glass='#72a5af'
@@ -22,42 +27,18 @@ const scott=[
   ['Book stacks','Quiet study','Reading tables','Computers','Catalogue','Balcony']
 ]
 function departments(v,f){
-  const n=v.name
-  if(n===library.name)return scott[f-1]
-  if(n===chapel.name)return ['Chapel','Interfaith offices','Meditation room','Community room']
-  if(n==='York Lanes'&&f===1)return ['YorkU Bookstore','Shoppers Drug Mart','Grocery Checkout','Value Mobile','Aroma Espresso Bar','Thai Express','Sushi Shop','Campus Bubble Tea','Popeyes','Tim Hortons']
-  if(n==='Vari Hall')return ['Lecture theatre','Seminar room','Lecture theatre','Student lounge']
-  if(n===central.name)return ['Food court','Student services','The Bear Pit','Computers']
-  if(n===ross.name)return ['North offices','Seminar room','South offices','Faculty lounge']
-  if(n==='First Student Centre')return ['The Break Room','Food court','Club offices','Student lounge']
-  if(n==='Second Student Centre')return f===4?['Prayer hall','Quiet room','Multi-faith space','Meeting room']:['Break Cafe','Study lounge','Studios','Club offices']
-  if(/Bergeron/.test(n))return [
-    ['High Bay Lab','Welcome desk','Learning commons','Café'],
-    ['Design Commons','Sandbox','Prototyping lab','Breakout rooms'],
-    ['Design studio','Teaching lab','Faculty offices','Study space'],
-    ['Mechanical engineering','Research lab','Seminar room','Graduate space'],
-    ['Project space','Robotics lab','Study lounge','Green terrace']
-  ][f-1]
-  if(/Schulich|McEwen/.test(n))return ['Case classroom','Breakout rooms','Business lounge','Group study']
-  if(/Osgoode/.test(n))return ['Law library','Seminar room','Student lounge','Moot court']
-  if(/Library/.test(n))return ['Book stacks','Reading room','Catalogue','Computers']
-  if(/Residence|Apartments|Assiniboine|Building C\d/.test(n))return ['Common room','Study lounge','Laundry','Games room']
-  if(/Life Sciences|Chemistry|Petrie|Sciences|Laboratory|Lassonde/.test(n))return ['Teaching lab','Research lab','Seminar room','Study tables']
-  if(/Stadium|Track|Ice Sports|Tait/.test(n))return ['Athletics','Training room','Team lounge','Spectator gallery']
-  if(/Gallery|Theatre|Auditorium|Fine Arts/.test(n))return ['Gallery','Rehearsal studio','Exhibition','Performance hall']
-  if(/Parking/.test(n))return ['Parking A','Parking B','Parking C','Parking D']
-  return ['Study lounge','Classroom','Meeting room','Student services']
+  return roomsFor(v.name,f)||( /Parking/.test(v.name)?['Parking A','Parking B','Parking C','Parking D']:['Study lounge','Classroom','Meeting room','Student services'])
 }
 
 // Each floor owns its GPU resources. Repeated furniture is one instanced draw.
 export function buildFloor(v,f){
   const root=new T.Group(),solids=[],actions=[],doors=[],labels=[],steps=[],blocks=[]
-  const station=transit(v),platform=station&&f===v.floors&&v.floors>1,lib=v.name===library.name
-  const lanes=v.name==='York Lanes'&&f===1,vari=v.name==='Vari Hall',faith=v.name===chapel.name
-  const pioneer=v.name==='Pioneer Village',yorkU=station&&!pioneer&&v.name==='York University'
+  const station=transit(v),platform=station&&f===v.floors&&v.floors>1,lib=library&&v.name===library.name
+  const lanes=false,vari=false,faith=false
+  const pioneer=false,yorkU=station
   const rooms=departments(v,f),isU=!station&&!lib&&!lanes&&!vari&&!faith&&v.dims[1]>55
   const tone=['#ae2431','#22624f','#2e5761','#8a5a2b','#593f78','#a03d2c']
-  const accent=station?(pioneer?'#a34123':'#286687'):faith?'#526f65':lib?'#2e5761':isU?tone[[...v.name].reduce((a,c)=>a+c.charCodeAt(0),0)%tone.length]:red
+  const accent=station?'#c8102e':lib?'#1a1a1a':isU?tone[[...v.name].reduce((a,c)=>a+c.charCodeAt(0),0)%tone.length]:red
   const W=platform?8:station?14:lib?24:lanes?19:vari?24:Math.min(32,Math.max(15,v.dims[0]*.44))
   const D=platform?49:station?18:lanes?51:lib?23:vari?23:Math.min(40,Math.max(14,v.dims[1]*.33))
   const H=vari?10:station&&f===1?7:rise
@@ -98,7 +79,7 @@ export function buildFloor(v,f){
     const door={pivot,x,z,open:false,angle,kind,data}
     doors.push(door)
     sign(text,x+Math.sin(angle)*.17,3.15,z+Math.cos(angle)*.17,4.1,angle,accent)
-    action(x,z,text,'door',door,3.15)
+    action(x,z,text,kind==='tunnel'?'tunnel':'door',kind==='tunnel'?data:door,3.15)
   }
   function table(x,z,computer=false){
     block(oak,x,.81,z,2.5,.12,1.06);rect(x,z,2.48,1.07,true)
@@ -157,16 +138,8 @@ export function buildFloor(v,f){
   }
   portal(0,D-.35,'Exit to campus','exit',null,Math.PI)
   if(v.floors>1)portal(5.7,D-.35,'Elevator','lift',null,Math.PI)
-  const links=v.name===central.name?[library,chapel,ross,venueNamed('Vari Hall')]:
-    v.name===ross.name?[central,chapel,venueNamed('Vari Hall')]:
-    v.name==='Vari Hall'?[ross,central,venueNamed('First Student Centre')]:
-    v.name==='First Student Centre'?[venueNamed('York Lanes'),venueNamed('Vari Hall')]:
-    lanes?[venueNamed('First Student Centre')]:
-    lib||faith?[central]:[]
-  if(f===1||f===2&&v.name===ross.name)links.forEach((target,i)=>{
-    const x=(i-(links.length-1)/2)*5.65
-    portal(x,-D+.35,target===chapel?'144  Scott Religious Centre':target.name,'link',target)
-  })
+  const tunnel=f===1&&portalFor(v.name)
+  if(tunnel)portal(0,-D+.35,tunnel.confidence==='osm'?'Underground tunnels':'Tunnels (approx.)','tunnel',tunnel)
   function escalator(base){
     const dir=vertical(v)
     const ramp=station&&!pioneer&&f+base===2
@@ -197,7 +170,7 @@ export function buildFloor(v,f){
   }
   if(station){
     if(platform){
-      const other=venueNamed(pioneer?'York University':'Pioneer Village')
+      const other={loop:true,name:'Line 2'}
       for(const s of [-1,1]){
         block(yellow,s*7.45,.02,0,.84,.04,D*2)
         block('#202329',s*9,-.52,0,3,1,2*D)
@@ -211,14 +184,14 @@ export function buildFloor(v,f){
             block('#e1e2df',s*7.86,1.34,z+j*.53,.1,2.66,.99)
             block('#234354',s*7.78,1.93,z+j*.53,.07,1.09,.78)
           }
-          if(s===(pioneer?-1:1))action(s*6.85,z,`Ride to ${other.name}`,'train',other,3.25)
+          action(s*6.85,z,'Board Line 2','train',other,3.25)
         }
         for(let z=-D+7;z<D;z+=12){
-          sign(`1    ${v.name}`,s*7.8,3.74,z,5,-s*Math.PI/2)
+          sign(`2    ${v.name}`,s*7.8,3.74,z,5,-s*Math.PI/2)
           block(pioneer?'#ce5b31':metal,s*3.8,2.38,z,.59,5,.63,0,0,s*.14)
         }
       }
-      sign(`1   ${pioneer?'Southbound   /   York University':'Northbound   /   Pioneer Village'}`,0,3.36,7,8)
+      sign('2   O-Train  ·  Carleton',0,3.36,7,8)
       if(yorkU){
         for(let z=-D+3.4;z<D;z+=5.4){
           block('#eef0ec',-4,H-.95,z,8,.17,5.2,0,0,.22)
@@ -250,7 +223,7 @@ export function buildFloor(v,f){
           }
         }
       }
-      sign(`1   ${v.name}   /   ${levelName(v,f)}`,0,3.5,-D+.25,9,0,pioneer?'#9a3925':ink,1)
+      sign(`2   ${v.name}   /   ${levelName(v,f)}`,0,3.5,-D+.25,9,0,ink,1)
       for(let j=-12;j<14;j+=3)for(const s of [-1,1])
         block(pioneer?'#c15431':metal,0,H-.26,j,.17,.26,30,s*1.1)
       if(yorkU){
@@ -389,7 +362,7 @@ export function buildFloor(v,f){
       sign('SHOPS   /   FOOD',0,3.3,-D+9,5.4,0,ink)
     }
     if(lib){
-      sign(`SCOTT   /   ${f}     ${levelName(v,f)}`,0,3.62,D-9,7.7,0,accent)
+      sign(`ML   /   ${f}     ${levelName(v,f)}`,0,3.62,D-9,7.7,0,accent)
       if(f>=4){
         // Diamond balcony perimeter and paired study stations on the upper floor maps.
         for(const s of [-1,1])for(const side of [-1,1]){
@@ -413,7 +386,9 @@ export function buildFloor(v,f){
   const activity=Object.entries(games).find(([,g])=>g.venue===v.name&&(lib||f===1))
   let marker
   if(activity){
-    const [key,g]=activity,x=lib?4:0,z=lib?-9:vari?3:D*.515+2.1
+    const [key,g]=activity,x=lib?4:0
+    let z=lib?-9:D*.515+2.1
+    if(!lib&&z>D-7)z=Math.max(-D+4,D-10)
     const title=lib?`Volume ${f} / 5${booksFound().has(f)?'  -  Found':''}`:g.title
     action(x,z,title,'game',key,3.2)
     labels.push({text:title,x,z})

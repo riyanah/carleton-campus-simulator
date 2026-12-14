@@ -24,7 +24,7 @@ try{
       const start=performance.now()
       for(let i=0;i<5;i++)await new Promise(requestAnimationFrame)
       gl.finish()
-      return {ms:(performance.now()-start)/5,gl:gl.getError(),stats:window.york?.stats(),blocked:window.york?.sites.map(([,x,z])=>window.york.blocked(x,z))}
+      return {ms:(performance.now()-start)/5,gl:gl.getError(),stats:window.campus?.stats(),blocked:window.campus?.sites.map(([,x,z])=>window.campus.blocked(x,z))}
     }))
     await press('#ride')
     assert(await page.locator('#ride').evaluate(el=>el.classList.contains('on')))

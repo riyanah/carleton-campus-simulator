@@ -1,47 +1,47 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import data from './map.json'
+import {finishFor,floorsFor,heightFor,makeTrail,principalRe,shortName} from './campus.js'
+import {prepareTunnels,showTunnels} from './tunnels.js'
 
-export const sites=[
-  ['Vari Hall',18,61,-1.86,'Raise your fork!'],
-  ['First Student Centre',14,17,-.32,'Play at the Break Room'],
-  ['Hot dog stand',52,21,.32,'Grab a hot dog'],
-  ['York University Station',200,9,1.25,'Take a campus express'],
-  ['Schulich',285,50,1.29,'Pitch a startup'],
-  ['Second Student Centre',-33,216,2.86,'Visit the Break Cafe'],
-  ['Osgoode Hall',-120,296,2.76,'Make your case'],
-  ['Bergeron Centre',-286,235,.04,'Lead the Lassonde chant'],
-  ['Stong Pond',-335,274,-2.96,'Call the geese']
-]
+export const meta=data.meta
+export const tunnelLinks=data.tunnelLinks||[]
 const {buildings,trees,ground}=data
+const COLS=meta.dem.cols
 export const venues=data.directory.map(([id,kind,floors,x,z,angle,dims,mapped])=>{
   const [title,,outline]=buildings[id]
   const name=title||`${kind==='apartments'?'Apartments':'Campus building'} ${id+1}`
-  if(name==='York University')floors=4
-  return {id,kind,floors,x,z,angle,dims,mapped,name,outline}
+  return {id,kind,floors:floorsFor(name,floors),x,z,angle,dims,mapped,name,outline}
 })
 export const venueNamed=name=>venues.find(v=>v.name===name)
-export const library=venueNamed('Scott Library'),central=venueNamed('Central Square'),ross=venueNamed('Ross Building')
-export const chapel={...central,name:'Scott Religious Centre',floors:1}
-const extraDoor=(name,x,z,angle)=>({...venueNamed(name),x,z,angle,mapped:false})
-export const entrances=[...venues,extraDoor('Vari Hall',-30.65,78.55,1.89),extraDoor('York Lanes',115,-29,.305),
-  extraDoor('Bergeron Centre for Engineering Excellence',-278.4,209.4,.17),
-  extraDoor('Second Student Centre',-27,236.38,-2.842),
-  extraDoor('Ignat Kaneff Building - Osgoode Hall Law School',-117,303.51,-2.838),
-  extraDoor('Seymour Schulich Building',304.9,44.17,-1.309),
-  extraDoor('York University',228.61,-.23,-1.25),extraDoor('First Student Centre',8,6.25,.31)]
-export const colleges=buildings.filter(([name])=>name.endsWith(' College')).map(([name,,p])=>[
+export const findVenue=re=>venues.find(v=>re.test(v.name))
+export const library=venueNamed('MacOdrum Library')
+export const centre=findVenue(/^Nideyinàn/)
+export const tower=venueNamed('Dunton Tower')
+export const station=venueNamed('Carleton Station')
+export const entrances=venues
+export const sites=makeTrail(venues,meta.lookout)
+export const colleges=buildings.filter(([name])=>/House$|Commons|Nideyinàn/.test(name||'')).map(([name,,p])=>[
   name,p.reduce((s,[x])=>s+x,0)/p.length,p.reduce((s,[,z])=>s+z,0)/p.length
 ])
 let seed=110
 const rnd=()=> (seed=seed*16807%2147483647)/2147483647
 const pick=a=>a[Math.floor(rnd()*a.length)]
-let dem=data.dem
-for(let k=0;k<3;k++)dem=dem.map((h,i)=>(h*4+(dem[i+1]??h)+(dem[i-1]??h)+(dem[i-109]??h)+(dem[i+109]??h))/8)
+let dem=data.dem.slice()
+for(let k=0;k<3;k++){
+  const next=dem.map((h,i)=>{
+    const col=i%COLS,row=Math.floor(i/COLS)
+    const at=(c,r)=>c<0||r<0||c>=COLS||r>=meta.dem.rows?h:dem[r*COLS+c]
+    return (h*4+at(col+1,row)+at(col-1,row)+at(col,row+1)+at(col,row-1))/8
+  })
+  dem=next
+}
 export function elevation(x,z){
-  const u=T.MathUtils.clamp(x/20+62,0,107.99),v=T.MathUtils.clamp(z/20+47,0,87.99)
-  const a=Math.floor(u),b=Math.floor(v),i=a+109*b,L=T.MathUtils.lerp
-  return L(L(dem[i],dem[i+1],u-a),L(dem[i+109],dem[i+110],u-a),v-b)-196
+  const {x0,z0,step,cols,rows,base}=meta.dem
+  const u=T.MathUtils.clamp((x-x0)/step,0,cols-1.001)
+  const v=T.MathUtils.clamp((z-z0)/step,0,rows-1.001)
+  const a=Math.floor(u),b=Math.floor(v),i=a+cols*b,L=T.MathUtils.lerp
+  return L(L(dem[i],dem[i+1],u-a),L(dem[i+cols],dem[i+cols+1],u-a),v-b)-base
 }
 function canvas(w,h=w){
   const c=document.createElement('canvas')
@@ -65,7 +65,7 @@ function barrier(points,name,holes=[]){
     }
 }
 export function blocked(x,z,pad=.36,cam=false){
-  if(x<-1155||x>845||z<-858||z>745)return 'Campus edge'
+  if(x<meta.bounds.x0||x>meta.bounds.x1||z<meta.bounds.z0||z>meta.bounds.z1)return 'Campus edge'
   for(const b of barriers.get(Math.floor(x/40)*100+Math.floor(z/40))||[]){
     if(x<b.x0-pad||x>b.x1+pad||z<b.z0-pad||z>b.z1+pad||cam&&b.name==='Water')continue
     let inside=false
@@ -78,7 +78,7 @@ export function blocked(x,z,pad=.36,cam=false){
     if(inside)return b.name
   }
 }
-const autumn=['#ec6222','#f3981b','#d6381b','#ffbc22','#e74618','#a7a229','#af301f']
+const autumn=['#8e2a22','#c4512c','#e0a04a','#2f4a32','#1c1c1c','#a33b24','#6d7a3a']
 export const atlas=canvas(2560)
 const streets=ground.filter(([t,,,,,,name])=>t==='road'&&name)
 export function streetAt(x,z){
@@ -107,17 +107,17 @@ export function buildingAt(x,z,range=26){
   return inside||name&&`Near ${name}`
 }
 function landscape(scene){
-  const c=canvas(4096),colors={paved:'#aaa59f',woods:'#929545',pitch:'#90ae5a',path:'#ded7c9',road:'#66676b',water:'#51acbe'}
+  const c=canvas(4096),colors={grass:'#6d8a45',woods:'#3d5a38',paved:'#b7b3ab',pitch:'#3f7a48',path:'#d9d4c8',road:'#4a4e53',rail:'#3a342f',water:'#2c6d90'}
   c.scale(1.6,1.6);c.translate(1280,1280)
-  c.fillStyle='#b6b854';c.fillRect(-1280,-1280,2560,2560)
+  c.fillStyle='#7f944c';c.fillRect(-1280,-1280,2560,2560)
   const path=p=>{c.beginPath();for(const [x,z] of p)c.lineTo(x,z)}
   c.lineJoin='round';c.lineCap='round'
   path([[-25,50],[35,32],[51,86],[-4,106]]);c.fillStyle='#d9c8b5';c.fill()
   for(const v of entrances){
-    if(!/Bergeron|Student Centre|Osgoode|Schulich|Scott Library|York Lanes|^York University$/.test(v.name))continue
+    if(!principalRe.test(v.name))continue
     c.save();c.translate(v.x,v.z);c.rotate(-v.angle)
     c.fillStyle='#c7c2b7'
-    if(v.name==='York University'&&v.dims[1]>50){
+    if(v.name==='Carleton Station'&&v.dims[1]>50){
       c.beginPath();c.ellipse(0,0,31,19,0,0,7);c.fill()
     }else{
       c.fillRect(-6,-1,12,7);c.fillRect(-2,5,4,7)
@@ -133,7 +133,8 @@ function landscape(scene){
       path(p);c.fillStyle=c.strokeStyle=colors[t]
       if(!w)c.fill()
       else{
-        if(road==='cycleway')c.strokeStyle='#70958a'
+        if(road==='cycleway')c.strokeStyle='#3d6d62'
+        if(t==='rail')c.strokeStyle='#2c2926'
         if(surface==='asphalt'&&t==='path')c.strokeStyle='#a09c96'
         c.lineWidth=w;c.stroke()
         if(road==='steps'||(t==='road'&&lanes>1)){
@@ -191,7 +192,7 @@ function landscape(scene){
     const X=p.map(a=>a[0]),Z=p.map(a=>a[1]),w=Math.max(...X)-Math.min(...X),d=Math.max(...Z)-Math.min(...Z)
     if(Math.min(w,d)<16&&Math.max(w,d)<34)continue
     labelled.add(name)
-    const short=({'Ignat Kaneff Building - Osgoode Hall Law School':'Osgoode Hall','Bergeron Centre for Engineering Excellence':'Bergeron Centre','Second Student Centre':'Student Centre 2','First Student Centre':'Student Centre','Rob and Cheryl McEwen Graduate Study and Research Building':'McEwen','Health, Nursing and Environmental Studies':'Health Nursing ES','Lorna R. Marsden Honour Court & Welcome Centre':'Marsden Centre','The Joan and Martin Goldfarb Gallery of York University':'Goldfarb Gallery','York University Plant Growth Facility':'Plant Growth','Stephan E. Quinlan Building':'Quinlan','Victor Phillip Dahdaleh Building':'Dahdaleh','Bennett Centre for Student Services':'Bennett Centre','Farquharson Life Sciences':'Farquharson','Steacie Science & Engineering Library':'Steacie Library','Petrie Science & Engineering':'Petrie','Toronto Track & Field Centre':'Track & Field','Allan I. Carswell Astronomical Observatory':'Observatory','Neuroscience Laboratory and Research Building':'Neuroscience','The Pond Road Residence':'Pond Residence','Skennen’kó:wa Gamig':'Skennen’kó:wa','Executive Learning Centre':'Executive Learning'}[name]||name)
+    const short=shortName(name)
     atlas.font='600 8.6px sans-serif'
     const cx=(Math.min(...X)+Math.max(...X))/2,cz=(Math.min(...Z)+Math.max(...Z))/2
     atlas.strokeStyle='#f4ecd8';atlas.lineWidth=2.6;atlas.strokeText(short,cx,cz)
@@ -236,7 +237,8 @@ function landscape(scene){
   const aoMap=new T.CanvasTexture(grain.canvas)
   aoMap.wrapS=aoMap.wrapT=T.RepeatWrapping;aoMap.repeat.set(32,32);aoMap.channel=1
   const mat=new T.MeshLambertMaterial({map:texture(c),aoMap})
-  for(let x=-1152;x<1024;x+=256)for(let z=-896;z<1024;z+=256){
+  const {x0,x1,z0,z1}=meta.bounds
+  for(let x=Math.floor(x0/256)*256;x<x1;x+=256)for(let z=Math.floor(z0/256)*256;z<z1;z+=256){
     const plane=new T.PlaneGeometry(256,256,32,32).rotateX(-Math.PI/2).translate(x,0,z)
     const {position:pos,uv}=plane.attributes
     plane.setAttribute('uv1',uv.clone())
@@ -331,20 +333,6 @@ function facade(type){
   if(type===4)map.repeat.set(.25,.25)
   return new T.MeshLambertMaterial({map,side:T.DoubleSide})
 }
-function finishFor(name,kind,material){
-  if(name.includes('Bergeron'))return 4
-  if(name.includes('Second Student'))return 5
-  if(name==='Vari Hall')return 6
-  if(name.includes('Schulich'))return 8
-  if(name==='Pioneer Village')return 9
-  if(kind==='parking'||name.includes('Parking Garage'))return 10
-  if(kind==='garage'||kind==='industrial')return 11
-  if(name==='York University'||material==='glass'||/Kaneff Tower|Life Sciences Building|McEwen|Continuing Studies/.test(name))return 3
-  if(/Ross Building|Scott Library|Central Square|Osgoode|Curtis Lecture/.test(name))return 7
-  if(material==='brick'||/Student Centre|York Lanes|College|Residence|House|Barn/.test(name))return 1
-  if(material==='concrete'||kind==='university'||kind==='apartments')return 2
-  return 0
-}
 function architecture(scene){
   const detail=detailing(scene)
   const mats=Array.from({length:12},(_,i)=>facade(i)),batches=new Map()
@@ -385,11 +373,11 @@ function architecture(scene){
     geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
     batch[type].push(geo)
   }
-  const heights=buildings.map(([name,height])=>({'Ross Building':30,'Second Student Centre':17,'Bergeron Centre for Engineering Excellence':20,'Pioneer Village':7,'Kaneff Tower':10.8,'York Lanes':7.2}[name]||height))
+  const heights=buildings.map(([name,height])=>heightFor(name,height))
   buildings.forEach(([name,,p,kind,material,floors,holes],i)=>{
     const type=finishFor(name,kind,material),h=heights[i]
-    if(name==='Kaneff Tower')floors=3
-    if(name==='Pioneer Village')floors=1
+    floors=floorsFor(name,floors)
+    if(name==='Dunton Tower'&&tower)tower.roofHeight=bases[i]+h
     if(type===4){
       volume(p,bases[i],4,-6,3,1,holes)
       volume(p,bases[i],h,4,4,5,holes,true)
@@ -397,7 +385,7 @@ function architecture(scene){
   })
   for(const [p,h,low,material,canopy,id] of data.parts){
     const [name,, ,kind]=buildings[id]||[]
-    if(!canopy&&(name==='Ross Building'||name==='Vari Hall'||h<=(heights[id]||0)))continue
+    if(!canopy&&name==='Dunton Tower'&&h<=(heights[id]||0))continue
     const y=bases[id]??elevation(...p[0])
     const bottom=canopy?low:Math.max(low||-5,heights[id]||-5)
     volume(p,y,h,bottom,canopy?11:finishFor(name||'',kind,material),Math.max(1,Math.round(h/3.6)))
@@ -449,152 +437,154 @@ function label(parent,text,x,y,z,w,h,angle,color='#ab202a'){
   const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:texture(c),side:T.DoubleSide}))
   m.position.set(x,y,z);m.rotation.y=angle;parent.add(m)
 }
+function bridges(scene){
+  const decks=[]
+  for(const item of ground){
+    if(item[0]!=='road'||item[8]!=='yes')continue
+    const pts=item[2],width=item[1]||8
+    for(let i=1;i<pts.length;i++){
+      const [a,b]=pts[i-1],[u,v]=pts[i],len=Math.hypot(u-a,v-b)
+      if(len<1.5||len>80)continue
+      const y=Math.max(elevation(a,b),elevation(u,v))+.42
+      const g=new T.BoxGeometry(len,.32,Math.min(width+1.2,16))
+      g.rotateY(Math.atan2(u-a,v-b))
+      g.translate((a+u)/2,y,(b+v)/2)
+      decks.push(g)
+    }
+  }
+  if(!decks.length)return
+  const mesh=new T.Mesh(mergeGeometries(decks),new T.MeshLambertMaterial({color:'#5a5f64'}))
+  mesh.castShadow=mesh.receiveShadow=true
+  scene.add(mesh)
+}
+export const train={x:0,z:0,angle:0,riding:false,path:[],i:0,dir:1,mesh:null}
+function buildTrain(scene){
+  const segs=(data.rails||[]).filter(r=>!r[2]).map(r=>r[1])
+  if(segs.length<1)return
+  const anchor=station||{x:0,z:0}
+  const distSeg=pts=>{
+    let best=Infinity
+    for(let i=1;i<pts.length;i++){
+      const [a,b]=pts[i-1],[u,v]=pts[i],dx=u-a,dz=v-b
+      const t=Math.max(0,Math.min(1,((anchor.x-a)*dx+(anchor.z-b)*dz)/(dx*dx+dz*dz||1)))
+      best=Math.min(best,Math.hypot(anchor.x-(a+t*dx),anchor.z-(b+t*dz)))
+    }
+    return best
+  }
+  let si=0,best=Infinity
+  segs.forEach((s,i)=>{const d=distSeg(s);if(d<best){best=d;si=i}})
+  const used=new Set([si])
+  let path=segs[si].slice()
+  const near=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])<12
+  let grew=true
+  while(grew){
+    grew=false
+    for(let i=0;i<segs.length;i++){
+      if(used.has(i))continue
+      const s=segs[i],head=path[0],tail=path[path.length-1]
+      if(near(tail,s[0])){path.push(...s.slice(1));used.add(i);grew=true}
+      else if(near(tail,s[s.length-1])){path.push(...[...s].reverse().slice(1));used.add(i);grew=true}
+      else if(near(head,s[s.length-1])){path.unshift(...s.slice(0,-1));used.add(i);grew=true}
+      else if(near(head,s[0])){path.unshift(...[...s].reverse().slice(0,-1));used.add(i);grew=true}
+    }
+  }
+  const samples=[]
+  const push=(x,z)=>{
+    const last=samples[samples.length-1]
+    if(!last||Math.hypot(x-last[0],z-last[1])>3.2)samples.push([x,z])
+  }
+  push(...path[0])
+  for(let i=1;i<path.length;i++){
+    const [a,b]=path[i-1],[u,v]=path[i],len=Math.hypot(u-a,v-b)||1
+    for(let d=4;d<=len;d+=4)push(a+(u-a)*d/len,b+(v-b)*d/len)
+  }
+  if(samples.length<2)return
+  train.path=samples
+  let bi=0,bd=Infinity
+  samples.forEach(([x,z],i)=>{const d=Math.hypot(x-anchor.x,z-anchor.z);if(d<bd){bd=d;bi=i}})
+  train.i=bi;train.x=samples[bi][0];train.z=samples[bi][1]
+  const mesh=new T.Group()
+  const car=(ox,len)=>{
+    box(mesh,'#161616',ox,1.35,0,len,2.25,2.45)
+    box(mesh,'#c8102e',ox,2.2,0,len,.22,2.5)
+    box(mesh,'#d5e4ec',ox,1.65,1.26,len*.7,.62,.05)
+    box(mesh,'#d5e4ec',ox,1.65,-1.26,len*.7,.62,.05)
+  }
+  car(-4.3,7.2);car(4.5,7.4)
+  mesh.userData.train=true
+  scene.add(mesh)
+  train.mesh=mesh
+}
 function landmarks(scene){
   const group=(x,z,a=0)=>{
     const g=new T.Group();g.position.set(x,elevation(x,z),z);g.rotation.y=a;scene.add(g);return g
   }
-  const hall=group(-44.05,82.98,1.89)
-  hall.scale.set(.93,1,.93)
   for(const v of entrances){
     const g=group(v.x,v.z,v.angle)
-    const principal=/Bergeron|Student Centre|Osgoode|Schulich|Scott Library|York Lanes/.test(v.name)
+    const principal=principalRe.test(v.name)&&v.name!=='Carleton Station'
+    const text=shortName(v.name)
     if(principal){
-      const trim=v.name.includes('Second')?'#ad7946':'#414951'
+      const trim=/Nicol|Richcraft|Azrieli/.test(v.name)?'#c8102e':'#3e4248'
       box(g,trim,0,3.7,1.35,8.6,.28,3.45)
-      box(g,'#ede7d9',0,3.54,1.35,8.3,.08,3.3)
+      box(g,'#f6f3ee',0,3.54,1.35,8.3,.08,3.3)
       for(const s of [-1,1]){
         box(g,trim,s*3.73,1.6,2.6,.19,4,.19)
-        box(g,'#345366',s*2.25,1.52,.12,2.15,3.54,.22)
-        for(let i=1;i<=3;i++)box(g,'#b0b8b7',s*1.1*i,1.6,.26,.08,3.52,.08)
-        box(g,'#e3e3db',s*2.25,2.55,.26,2.2,.1,.09)
+        box(g,'#243038',s*2.25,1.52,.12,2.15,3.54,.22)
+        for(let i=1;i<=3;i++)box(g,'#d5d1c8',s*1.1*i,1.6,.26,.08,3.52,.08)
       }
     }
-    box(g,'#223342',0,1.26,.06,2.32,2.72,.22)
-    box(g,'#efe1c9',0,2.74,.44,2.8,.13,1.1)
-    label(g,v.name,0,principal?3.72:3.15,principal?3.1:.36,Math.min(7,Math.max(3,v.name.length*.18)),.63,0)
+    box(g,'#1c242c',0,1.26,.06,2.32,2.72,.22)
+    box(g,'#f4f0e8',0,2.74,.44,2.8,.13,1.1)
+    label(g,text,0,principal?3.72:3.15,principal?3.1:.36,Math.min(7.4,Math.max(3,text.length*.15)),.55,0,'#c8102e')
     const door=new T.Group()
     door.position.set(-1.04,0,.21);g.add(door)
-    box(door,'#547486',1.04,1.26,0,2.08,2.5,.08)
-    box(door,'#e9d1a2',1.9,1.12,.08,.055,.6,.09)
+    box(door,'#6d8c98',1.04,1.26,0,2.08,2.5,.08)
+    box(door,'#ead7aa',1.9,1.12,.08,.055,.6,.09)
     v.door=door;v.group=g
   }
-  const roofHeight=ross.outline.reduce((sum,[x,z])=>sum+elevation(x,z),0)/ross.outline.length+30
-  ross.roofHeight=roofHeight
-  for(let i=0;i<ross.outline.length;i++){
-    const [x,z]=ross.outline[i],[u,v]=ross.outline[(i+1)%ross.outline.length]
-    box(scene,'#d8c5ae',(x+u)/2,roofHeight+.44,(z+v)/2,Math.hypot(u-x,v-z),.9,.24).rotation.y=-Math.atan2(v-z,u-x)
-  }
-  const hut=group(-100,108,.31);hut.position.y=roofHeight
-  box(hut,'#d1bda5',0,1.6,0,5,3.2,4)
-  box(hut,'#324656',0,1.23,2.05,1.9,2.46,.16)
-  label(hut,'ROSS   /   LIFT',0,2.8,2.11,2.9,.46,0)
-  const rotunda=data.parts.find(([,h,,,,id])=>h===18&&buildings[id]?.[0]==='Vari Hall')
-  if(rotunda)barrier(rotunda[0],'Vari Hall')
-  barrier([[55,14.5],[57,14.5],[57,15.5],[55,15.5]],'Hot dog stand')
-  tube(hall,'#dcb474',0,7,0,14.6,16,64)
-  for(let j=0;j<10;j++)tube(hall,'#b8b2a4',0,1.1+j*1.43,0,14.65,.32,64)
-  tube(hall,'#354559',0,16,0,14.9,2.6,64)
-  tube(hall,'#1f2837',0,17.6,0,15.1,.65,64)
-  part(hall,new T.ConeGeometry(14.9,5,48),'#407776',0,20.4,0)
-  for(let i=-11;i<=11;i++)box(hall,'#96b9c4',Math.sin(i*.114)*14.9,16,Math.cos(i*.114)*14.9,.14,2.4,.14)
-  box(hall,'#f8e0bc',0,6,14.5,10,12,1)
-  box(hall,'#354856',0,3.98,15.05,5.8,8,.2)
-  for(let j=-2;j<=2;j++)box(hall,'#a4b3ba',j*1.4,4,15.2,.1,8,.12)
-  for(let j=1;j<5;j++)box(hall,'#a4b3ba',0,j*1.55,15.2,5.8,.1,.12)
-  label(hall,'VARI HALL',0,10,15.1,7,1.25,0,'#9e8969')
-  for(const s of [-1,1]){
-    box(hall,'#bcb6ab',s*4.7,5.5,15,.72,11.5,1.33)
-    box(hall,'#726d63',s*4.7,.48,15,.92,1,1.5)
-  }
-  box(hall,'#beb9ae',0,8.32,15.5,10.7,.4,1.96)
-  const paving=canvas(1024)
-  paving.fillStyle='#bda995';paving.fillRect(0,0,1024,1024)
-  for(let i=0;i<32;i++)for(let j=0;j<32;j++){
-    paving.fillStyle=i%8&&j%8?pick(['#d9c7b4','#dacbbb','#d3c3b1']):'#aa9381'
-    paving.fillRect(i*32,j*32,31,31)
-  }
-  const slab=new T.PlaneGeometry(56,40,56,40).rotateX(-Math.PI/2).rotateY(.31).translate(-2,0,70)
-  const pos=slab.attributes.position
-  for(let i=0;i<pos.count;i++)pos.setY(i,elevation(pos.getX(i),pos.getZ(i))+.035)
-  const plaza=new T.Mesh(slab,new T.MeshLambertMaterial({map:texture(paving)}))
-  plaza.receiveShadow=true;scene.add(plaza)
-  const fountain=group(8.3,67.5)
-  tube(fountain,'#b99e84',0,0,0,3.2,.72,48)
-  tube(fountain,'#5dcadb',0,.37,0,2.91,.06,48)
-  tube(fountain,'#705548',0,.43,0,1,.36)
-  const jets=[]
-  for(let j=0;j<14;j++){
-    const a=j*Math.PI/7
-    const curve=new T.QuadraticBezierCurve3(new T.Vector3(0,.55,0),new T.Vector3(Math.cos(a)*.48,4+j%3,Math.sin(a)*.48),new T.Vector3(Math.cos(a)*2.4,.35,Math.sin(a)*2.4))
-    jets.push(part(fountain,new T.TubeGeometry(curve,18,.045,5,false),'#b6eafa',0,0,0))
-  }
-  const cart=group(56,15)
-  box(cart,'#b72220',0,.65,0,2,1,.98)
-  box(cart,'#ded3bc',0,1.18,0,2.1,.1,1)
-  tube(cart,'#362736',0,1.9,0,.038,1.7)
-  for(let i=0;i<12;i++)part(cart,new T.ConeGeometry(1.62,.65,1+2,1,true,i*Math.PI/6,Math.PI/6),i%2?'#ffcd46':'#da2626',0,2.68,0)
-  for(const s of [-1,1])tube(cart,'#262634',s*.72,.29,.5,.29,.14).rotation.x=Math.PI/2
-  label(cart,'HOT DOGS',0,.78,.501,1.82,.49,0)
-  const station=group(240,-4,.32)
-  const shell=new T.SphereGeometry(1,88,32)
-  const vertices=shell.attributes.position
-  for(let i=0;i<vertices.count;i++){
-    const x=vertices.getX(i),z=vertices.getZ(i)
-    vertices.setXYZ(i,22*x-8*z*z,8.35+vertices.getY(i)*.84-2.7*z*z-1.3*x+1.1*x*x,34*z)
-  }
-  shell.computeVertexNormals()
-  part(station,shell,'#d6e2eb',0,0,0)
-  box(station,'#c3ccd2',9.5,3.6,-16,.55,7.6,.55).rotation.x=-.42
-  box(station,'#b32230',-13,2.1,9.5,.6,4.2,.6)
-  label(station,'TTC',-13.32,3.4,9.5,1.8,.55,-Math.PI/2,'#b32230')
-  for(const s of [-1,1])for(const d of [-1,1]){
-    box(station,'#e3e2dd',-15,3.7,s*12+d*1.63,.46,8.7,.52).rotation.x=d*.42
-  }
-  for(let i=-8;i<=8;i++)for(const s of [-1,1]){
-    const z=i*3
-    box(station,'#8796a1',-14,8.35-.0023*z*z,z,.16,.23,12).rotation.set(.07*z/12,s*.73,0,'YXZ')
-  }
-  for(let i=-10;i<=10;i++){
-    const x=-12+Math.abs(i)*.36
-    if(Math.abs(i)<2)continue
-    const h=8.5-.015*i*i
-    const pane=box(station,'#7192a5',x,h/2-.1,i*2.1,.17,h,2.07)
-    pane.material.transparent=true;pane.material.opacity=.65
-    box(station,'#e3edf3',x-.15,h/2-.1,i*2.1,.15,h,.09)
-  }
-  label(station,'1    York University',-12.4,4.35,0,12,1.1,-Math.PI/2,'#252b34')
-  for(const v of venues.filter(v=>v.name==='Pioneer Village')){
-    const pv=group(v.x,v.z,v.angle)
-    box(pv,'#a54a2c',0,7,0,17,1.15,10).rotation.z=.13
-    for(const s of [-1,1]){
-      box(pv,'#ad5131',s*5,3.2,.6,2.1,8,6).rotation.z=s*.24
-      box(pv,'#ce3428',s*3.35,3,.45,.35,6,1.4)
+  if(tower?.outline&&tower.roofHeight){
+    const outline=tower.outline,y=tower.roofHeight
+    let cx=0,cz=0
+    for(const [x,z] of outline){cx+=x;cz+=z}
+    cx/=outline.length;cz/=outline.length
+    tower.roofPoint=[cx,cz]
+    for(let i=0;i<outline.length;i++){
+      const [x,z]=outline[i],[u,v]=outline[(i+1)%outline.length]
+      const len=Math.hypot(u-x,v-z),ang=-Math.atan2(v-z,u-x)
+      box(scene,'#c8102e',(x+u)/2,y+.62,(z+v)/2,len,.55,.28).rotation.y=ang
+      box(scene,'#ded8d0',(x+u)/2,y+.18,(z+v)/2,len,.22,.55).rotation.y=ang
     }
-    label(pv,'1    Pioneer Village',0,5.45,1.5,8,1,0,'#252b34')
+    tube(scene,'#1a1a1a',cx,y+6,cz,.1,12,8)
+    box(scene,'#c8102e',cx,y+11.4,cz,.7,.28,.7)
+    const hut=group(cx+5,cz+3,.2);hut.position.y=y
+    box(hut,'#d4cec4',0,1.25,0,3.6,2.5,2.8)
+    box(hut,'#1a1a1a',0,1.1,1.45,1.2,2,.1)
+    label(hut,'DT',0,2.35,1.55,1.4,.4,0,'#c8102e')
   }
-  for(const [text,x,z,a] of [['THE BREAK ROOM',7,7.5,-.31]]){
-    const g=group(x,z,a)
-    box(g,'#45414a',0,1.2,0,.16,2.5,.18);label(g,text,0,2.5,.11,6,.95,0,text.startsWith('THE')?'#51264a':'#b32230')
+  if(station){
+    const xs=station.outline.map(p=>p[0]),zs=station.outline.map(p=>p[1])
+    const cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2
+    const span=Math.max(16,Math.min(52,Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs))))
+    const g=group(cx,cz,station.angle)
+    box(g,'#161616',0,3.4,0,span,.15,8)
+    box(g,'#c8102e',0,3.2,0,span,.08,8.2)
+    for(const s of [-1,0,1])box(g,'#2b2b2b',s*span*.28,1.6,-3.4,.2,3.2,.2)
+    label(g,'O-TRAIN  2',0,4.05,4.2,9,.75,0,'#c8102e')
+    label(g,'CARLETON',0,2.55,4.3,6.2,.5,0,'#161616')
   }
-  for(const [x,z] of [[-4,62],[0,77],[18,76],[12,52],[-16,65],[-10,87]]){
-    const pole=group(x,z,1.89)
-    tube(pole,'#40363a',0,2.6,0,.072,5.2,8)
-    part(pole,new T.SphereGeometry(.22,8,6),'#fff7d5',0,5.27,0)
-    box(pole,'#ae1820',.56,3.7,0,1,1.85,.04)
-    label(pole,'Y',.56,3.7,.025,.83,.9,0)
+  for(const v of [centre,library,tower,findVenue(/^Athletics Building$/)].filter(Boolean)){
+    const x=v.x+Math.sin(v.angle)*9,z=v.z+Math.cos(v.angle)*9
+    if(blocked(x,z,.8))continue
+    const pole=group(x,z,v.angle)
+    tube(pole,'#1a1a1a',0,2.05,0,.05,4.1,8)
+    box(pole,'#c8102e',.7,3.05,0,1.2,.7,.04)
+    box(pole,'#f7f4f0',.55,3.05,.03,.22,.22,.02)
   }
-  for(const [x,z] of [[-343,281],[-340,283],[-346,284],[-337,282]]){
-    const goose=group(x,z,rnd()*6)
-    part(goose,new T.SphereGeometry(.26,10,6),'#7d6450',0,.25,0).scale.set(1,.8,1.7)
-    tube(goose,'#212031',0,.51,.32,.064,.53,8)
-    tube(goose,'#212031',0,.81,.38,.114,.17,8)
-    box(goose,'#fff6ea',0,.78,.41,.23,.064,.09)
-    box(goose,'#352434',0,.8,.54,.09,.05,.16)
-  }
-  return jets
+  bridges(scene)
+  buildTrain(scene)
 }
 function pedestrians(scene){
-  const routes=[[-12,59,0,85],[-13,81,0,59],[5,73,18,86],[13,53,-6,61],[21,56,26,69],[1,13,27,6],[36,29,68,20]]
+  const routes=[]
   for(const [type,,pts] of ground){
     if(type!=='path')continue
     for(let i=1;i<pts.length;i++){
@@ -603,10 +593,11 @@ function pedestrians(scene){
       routes.push([x,z,u,v])
     }
   }
+  if(!routes.length)return()=>{}
   const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),routes.length*5)
   mesh.frustumCulled=false;scene.add(mesh)
   const dummy=new T.Object3D(),color=new T.Color()
-  const students=routes.map(([x,z,u,v])=>({x,z,dx:u-x,dz:v-z,d:Math.hypot(u-x,v-z),shirt:pick(['#981f2a','#f3e1b8','#34496f','#227366','#c5841f']),skin:pick(['#ac7651','#f1ba86','#865849'])}))
+  const students=routes.map(([x,z,u,v])=>({x,z,dx:u-x,dz:v-z,d:Math.hypot(u-x,v-z)||1,shirt:pick(['#c8102e','#f4f1ea','#1a1a1a','#3a3a3a','#8d1d2c']),skin:pick(['#ac7651','#f1ba86','#865849'])}))
   return (p,t)=>{
     let n=0
     for(const [i,s] of students.entries()){
@@ -632,14 +623,15 @@ function pedestrians(scene){
 }
 export function makeWorld(scene){
   landscape(scene);architecture(scene);forest(scene)
-  const jets=landmarks(scene)
-  const sun=new T.DirectionalLight('#ffdfad',2.25),sky=new T.HemisphereLight('#fffaff','#ffd6bb',1.62)
+  landmarks(scene)
+  prepareTunnels(scene,data,elevation)
+  const sun=new T.DirectionalLight('#fff4e2',2.05),sky=new T.HemisphereLight('#f3f6fb','#c9d2b4',1.55)
   sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
   Object.assign(sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:5,far:210})
   sun.shadow.normalBias=.07;scene.add(sun,sky,sun.target)
-  scene.fog=new T.FogExp2('#ffe9ce',.0045)
+  scene.fog=new T.FogExp2('#e4eef4',.0042)
   const skyMap=canvas(2048,1024),g=skyMap.createLinearGradient(0,240,0,520)
-  g.addColorStop(0,'#388add');g.addColorStop(.7,'#99d5ff');g.addColorStop(1,'#ffe9ce')
+  g.addColorStop(0,'#5d97c8');g.addColorStop(.7,'#c5dff0');g.addColorStop(1,'#efe8dc')
   skyMap.fillStyle=g;skyMap.fillRect(0,0,2048,1024)
   for(let j=0;j<50;j++){
     const x=rnd()*2048,y=260+rnd()*230
@@ -653,25 +645,48 @@ export function makeWorld(scene){
   const dummy=new T.Object3D()
   for(let i=0;i<180;i++)leaves.setColorAt(i,new T.Color(pick(autumn)))
   scene.add(leaves)
-  const staticMeshes=scene.children.filter(m=>m.isMesh&&m!==leaves&&m!==dome)
+  const staticMeshes=scene.children.filter(m=>m.isMesh&&m!==leaves&&m!==dome&&!m.userData.tunnel&&!m.userData.train)
   for(const m of staticMeshes){
     if(m.isInstancedMesh)m.computeBoundingSphere()
     else m.geometry.computeBoundingSphere()
   }
   const walk=pedestrians(scene)
-  return (p,t,evening)=>{
+  let lastT=0
+  return (p,t,evening,under)=>{
+    const dt=Math.min(.05,Math.max(0,t-lastT));lastT=t
     walk(p,t)
+    showTunnels(!!under)
+    dome.visible=leaves.visible=!under
+    if(train.mesh)train.mesh.visible=!under
+    if(train.path.length>1){
+      const step=dt*(train.riding?3.4:2.2)
+      let next=train.i+train.dir*step
+      if(next>=train.path.length-1){next=train.path.length-2;train.dir=-1}
+      if(next<0){next=1;train.dir=1}
+      const i0=Math.max(0,Math.min(train.path.length-2,Math.floor(next)))
+      const f=next-i0
+      const [a,b]=train.path[i0],[u,v]=train.path[i0+1]
+      const x=a+(u-a)*f,z=b+(v-b)*f
+      if(train.riding&&blocked(x,z,.2)){train.dir*=-1;train.riding=false}
+      else{train.i=next;train.x=x;train.z=z;train.angle=Math.atan2(u-a,v-b)}
+      train.mesh?.position.set(train.x,elevation(train.x,train.z),train.z)
+      if(train.mesh)train.mesh.rotation.y=train.angle
+    }
     for(const m of staticMeshes){
+      if(under){m.visible=false;continue}
       const sphere=m.boundingSphere??m.geometry.boundingSphere
       m.visible=(sphere.center.x+m.position.x-p.x)**2+(sphere.center.z+m.position.z-p.z)**2<(sphere.radius+(m.isInstancedMesh?245:395))**2
     }
-    for(const v of entrances)v.group.visible=(p.x-v.x)**2+(p.z-v.z)**2<85**2
+    for(const v of entrances)if(v.group)v.group.visible=!under&&(p.x-v.x)**2+(p.z-v.z)**2<90**2
     dome.position.copy(p);dome.rotation.y=t*.003
-    dome.material.color.set(evening?'#ffa97c':'#ffffff')
-    scene.fog.color.set(evening?'#ffab83':'#ffe9ce')
-    sky.intensity=evening?1:1.62;sun.color.set(evening?'#ff9759':'#ffdfad')
+    if(under){scene.fog.color.set('#1a1c20');scene.fog.density=.028}
+    else{
+      scene.fog.density=.0042
+      dome.material.color.set(evening?'#ffb089':'#ffffff')
+      scene.fog.color.set(evening?'#f0b89a':'#e4eef4')
+      sky.intensity=evening?0.95:1.55;sun.color.set(evening?'#ff9a62':'#fff4e2')
+    }
     sun.position.copy(p).add(new T.Vector3(64,evening?29:78,36));sun.target.position.copy(p)
-    jets.forEach((m,i)=>m.scale.y=.85+.32*Math.sin(t*4+i*4))
     leaves.position.copy(p)
     for(let i=0;i<180;i++){
       dummy.position.set((i*71.34+t*1.36)%26-13,10-(i*3.91+t*1.2)%11,(i*3.11)%26-13+Math.sin(t+i))

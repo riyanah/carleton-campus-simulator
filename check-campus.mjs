@@ -14,32 +14,32 @@ try{
   await page.waitForSelector('#hud',{timeout:20000})
   const audit=await page.evaluate(()=>{
     const issues=[]
-    for(const v of york.entrances){
-      if(york.blocked(v.x+Math.sin(v.angle)*3.3,v.z+Math.cos(v.angle)*3.3))issues.push(`${v.name}: outside`)
+    for(const v of campus.entrances){
+      if(campus.blocked(v.x+Math.sin(v.angle)*3.3,v.z+Math.cos(v.angle)*3.3))issues.push(`${v.name}: outside`)
     }
-    for(const [name,x,z] of york.sites)if(york.blocked(x,z))issues.push(`${name}: trail`)
+    for(const [name,x,z] of campus.sites)if(campus.blocked(x,z))issues.push(`${name}: trail`)
     let levels=0
-    for(const v of york.venues)for(let f=1;f<=v.floors;f++){
-      york.enter(v,f);levels++
-      if(york.collision(york.p.x,york.p.z,.36))issues.push(`${v.name}: floor ${f}`)
+    for(const v of campus.venues)for(let f=1;f<=v.floors;f++){
+      campus.enter(v,f);levels++
+      if(campus.collision(campus.p.x,campus.p.z,.36))issues.push(`${v.name}: floor ${f}`)
     }
-    return {count:york.venues.length,levels,issues}
+    return {count:campus.venues.length,levels,issues}
   })
   console.log(audit)
   for(const i of [0,4,5,6,7,3]){
-    await page.evaluate(i=>york.travel(i),i)
+    await page.evaluate(i=>campus.travel(i),i)
     if(i===5)await page.click('#car')
     await page.waitForTimeout(520)
     await page.screenshot({path:`campus-${i}.jpg`})
   }
   await page.click('#sound')
-  for(const [name,floors] of [['Tait McKenzie Centre',1],['Bergeron Centre',1],['Scott Library',5],['Vari Hall',1],['Lassonde Building',1]]){
+  for(const [name,floors] of [['Athletics Building',1],['Mackenzie Building',1],['MacOdrum Library',5],['Azrieli Theatre',1],['Fieldhouse',1]]){
     for(let floor=1;floor<=floors;floor++){
       const key=await page.evaluate(([name,floor])=>{
-        york.enter(york.venues.find(v=>v.name.startsWith(name)),floor)
-        const a=york.state().room.actions.find(a=>a.kind==='game')
-        if(!a||york.collision(a.x,a.z+1.7,.36))throw Error(`Unreachable activity ${name} ${floor}`)
-        york.spawn(a.x,0,a.z+1.7,0)
+        campus.enter(campus.venues.find(v=>v.name.startsWith(name)),floor)
+        const a=campus.state().room.actions.find(a=>a.kind==='game')
+        if(!a||campus.collision(a.x,a.z+1.7,.36))throw Error(`Unreachable activity ${name} ${floor}`)
+        campus.spawn(a.x,0,a.z+1.7,0)
         return a.data
       },[name,floor])
       await page.waitForTimeout(350)
@@ -68,13 +68,13 @@ try{
           Array.from(document.querySelectorAll('.gbook')).find(b=>b.textContent===call)?.click()
         }
         if(key==='film'){
-          for(const k of '1992')Array.from(document.querySelectorAll('#gpad button')).find(b=>b.textContent===k).click()
+          for(const k of '1942')Array.from(document.querySelectorAll('#gpad button')).find(b=>b.textContent===k).click()
           Array.from(document.querySelectorAll('#gpad button')).find(b=>b.textContent==='GO').click()
           for(let q=0;q<3;q++){
             await sleep(150)
             const text=document.querySelector('#gq')?.textContent
             if(!text)break
-            const ans=/year did York/.test(text)?'1959':/TTC/.test(text)?'Line 1':/Lassonde/.test(text)?'pond':/rotunda/.test(text)?'Three':/Pond/.test(text)?'geese':''
+            const ans=/founded/.test(text)?'1942':/line stops/.test(text)?'Line 2':/Dunton/.test(text)?'22':/formerly|Nideyin/.test(text)?'University':/Ravens|teams/.test(text)?'Ravens':''
             Array.from(document.querySelectorAll('.gopt')).find(b=>b.textContent.toLowerCase().includes(ans.toLowerCase()))?.click()
             await sleep(450)
           }
@@ -93,7 +93,7 @@ try{
       await page.click('#close')
     }
   }
-  const badges=await page.evaluate(()=>JSON.parse(localStorage.getItem('york-unlocks')))
+  const badges=await page.evaluate(()=>JSON.parse(localStorage.getItem('carleton-unlocks')))
   console.log('Badges:',badges)
   assert.equal(badges.length,5)
   assert.deepEqual(errors,[])

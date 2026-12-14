@@ -4,7 +4,7 @@ import {box,tube,part} from './world.js'
 export const colors={
   Body:['Average','Slim','Broad'],
   Gender:['Neutral','Woman','Man'],
-  Hoodie:['#be202c','#213956','#f2e6cb','#31786a','#e79724','#79486d'],
+  Hoodie:['#c8102e','#1a1a1a','#f4f1ea','#3a3a3a','#6e2430','#8d8d8d'],
   Hair:['#2d2021','#603525','#e5b061','#ac562a','#282633','#f7f4f0'],
   Skin:['#f6caa7','#dfa072','#b46d45','#79432e','#4c2c22']
 }
@@ -44,9 +44,9 @@ export function student(style){
     tube(bike,'#c7202c',0,.56,s*.28,.044,.72).rotation.x=-s*.93
   }
   const fork=new T.Group();arms[1].add(fork);fork.position.y=-.54
-  box(fork,'#dbdedf',0,-.25,0,.04,.64,.05)
-  box(fork,'#dbdedf',0,-.56,0,.28,.1,.05)
-  for(let i=0;i<4;i++)box(fork,'#eeeeee',i*.08-.12,-.72,0,.035,.29,.05)
+  box(fork,'#1a1a1a',0,-.28,0,.035,.62,.035)
+  box(fork,'#c8102e',.16,-.42,0,.3,.24,.02)
+  box(fork,'#f4f1ea',.1,-.4,0,.08,.08,.025)
   const pack=new T.Group();body.add(pack);pack.position.set(0,1.3,.47)
   const flames=[]
   for(const s of [-1,1]){
