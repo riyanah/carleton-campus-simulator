@@ -4,8 +4,11 @@ A walkable, bikeable, raven-raising 3D recreation of Carleton University in Otta
 
 **Why this exists.** Inspired by the [Stanford Simulator](https://github.com/Stanford-Simulator/stanford-simulator) project and its community world map — the idea that every campus deserves a playable version of itself, built by the people who actually walk it. This repo is Carleton's entry, forked from the [York Campus Simulator](https://github.com/Naeem404/york-campus-simulator) engine: the map pipeline, the façade system, the interiors engine and the game framework are all here, waiting for Carleton students to make every building, tunnel and inside joke truer to the real campus. The goal isn't one person's impression of campus — it's a version the community keeps correcting until it feels like home.
 
+[![Play now](https://img.shields.io/badge/play-now-c8102e?style=for-the-badge)](https://carleton-campus-simulator.vercel.app/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2e5761?style=for-the-badge)](LICENSE)
 [![Map data: ODbL](https://img.shields.io/badge/map%20data-ODbL%201.0-31786a?style=for-the-badge)](https://opendatacommons.org/licenses/odbl/1-0/)
+
+👉 **[Play the simulator](https://carleton-campus-simulator.vercel.app/)**
 
 > **Unofficial fan project.** Not affiliated with or endorsed by Carleton University.
 
