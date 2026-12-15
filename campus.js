@@ -1,6 +1,7 @@
 // Carleton-specific names, materials, and gameplay.
 // Geography comes from map.json (see bake.py). Named heights and materials
 // come from building-facts.json. Another campus swaps this module and re-bakes.
+import facts from './building-facts.json'
 
 export const brand = {
   name: 'Carleton University',
@@ -24,13 +25,19 @@ export function heightFor(name, osm) {
   return osm
 }
 
+export function surfaceFor(name) {
+  return facts[name] || {}
+}
+
 // Façade indices match world.js. Materials follow building-facts.json (Ottawa LOD1 / tobiasr247 notes).
 export function finishFor(name, kind, material) {
   const n = fold(name)
-  if (kind === 'parking' || /parking/.test(n)) return 10
+  const windows = surfaceFor(name).windows
+  if (kind === 'parking' || /parking/.test(n) || windows === 'deck') return 10
   if (kind === 'garage' || kind === 'industrial' || kind === 'shed' || kind === 'garages') return 11
+  if (windows === 'none') return 11
+  if (windows === 'curtain' || windows === 'fins' || material === 'glass') return 3
   if (/house$|residence/.test(n)) return material === 'metal' ? 11 : 9
-  if (material === 'glass') return 3
   if (material === 'brick') return 1
   if (material === 'concrete') return 2
   if (material === 'stone') return 6

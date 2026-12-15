@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import data from './map.json'
-import {finishFor,floorsFor,heightFor,makeTrail,principalRe,shortName} from './campus.js'
+import {finishFor,floorsFor,heightFor,makeTrail,principalRe,shortName,surfaceFor} from './campus.js'
 import {prepareTunnels,showTunnels} from './tunnels.js'
 
 export const meta=data.meta
@@ -106,10 +106,11 @@ export function buildingAt(x,z,range=26){
   }
   return inside||name&&`Near ${name}`
 }
-function landscape(scene){
+function landscape(scene,ortho){
   const c=canvas(4096),colors={grass:'#6d8a45',woods:'#3d5a38',paved:'#b7b3ab',pitch:'#3f7a48',path:'#d9d4c8',road:'#4a4e53',rail:'#3a342f',water:'#2c6d90'}
+  if(ortho){c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(ortho,0,0,4096,4096);c.restore()}
   c.scale(1.6,1.6);c.translate(1280,1280)
-  c.fillStyle='#7f944c';c.fillRect(-1280,-1280,2560,2560)
+  if(!ortho){c.fillStyle='#7f944c';c.fillRect(-1280,-1280,2560,2560)}
   const path=p=>{c.beginPath();for(const [x,z] of p)c.lineTo(x,z)}
   c.lineJoin='round';c.lineCap='round'
   path([[-25,50],[35,32],[51,86],[-4,106]]);c.fillStyle='#d9c8b5';c.fill()
@@ -126,10 +127,11 @@ function landscape(scene){
   }
   for(const kind of Object.keys(colors)){
     if(kind==='road')for(const [t,w,p] of ground){
-      if(t==='road'){path(p);c.strokeStyle='#c4bfb5';c.lineWidth=w+.95;c.stroke()}
+      if(t==='road'){path(p);c.strokeStyle=ortho?'#c4bfb566':'#c4bfb5';c.lineWidth=w+.95;c.stroke()}
     }
     for(const [t,w,p,road,lanes,one,,surface] of ground){
       if(t!==kind)continue
+      if(ortho&&(t==='grass'||t==='woods'||t==='paved'||t==='water'))continue
       path(p);c.fillStyle=c.strokeStyle=colors[t]
       if(!w)c.fill()
       else{
@@ -182,7 +184,7 @@ function landscape(scene){
       for(const ring of [p,...holes]){
         ctx.moveTo(...ring[0]);for(const [x,z] of ring)ctx.lineTo(x,z);ctx.closePath()
       }
-      ctx.fillStyle=ctx===atlas?'#ac6854':'#44263a48';ctx.fill('evenodd');ctx.restore()
+      ctx.fillStyle=ctx===atlas?'#ac6854':(ortho?'#1a121080':'#44263a48');ctx.fill('evenodd');ctx.restore()
     }
   }
   atlas.textAlign='center';atlas.textBaseline='middle'
@@ -331,13 +333,23 @@ function facade(type){
   }
   const map=texture(c);map.wrapS=map.wrapT=T.RepeatWrapping
   if(type===4)map.repeat.set(.25,.25)
-  return new T.MeshLambertMaterial({map,side:T.DoubleSide})
+  return new T.MeshLambertMaterial({map,side:T.DoubleSide,vertexColors:true})
+}
+function tintGeo(geo,hex){
+  const col=new T.Color(hex||'#ffffff')
+  const n=geo.getAttribute('position').count,arr=new Float32Array(n*3)
+  for(let i=0;i<n;i++){arr[i*3]=col.r;arr[i*3+1]=col.g;arr[i*3+2]=col.b}
+  geo.setAttribute('color',new T.Float32BufferAttribute(arr,3))
+}
+function wallTint(hex){
+  if(!hex)return '#ffffff'
+  return '#'+new T.Color(hex).lerp(new T.Color('#f4efe6'),.4).getHexString()
 }
 function architecture(scene){
   const detail=detailing(scene)
   const mats=Array.from({length:12},(_,i)=>facade(i)),batches=new Map()
   const bases=buildings.map(([,,p])=>p.reduce((s,[x,z])=>s+elevation(x,z),0)/p.length)
-  function volume(p,y,h,low,type,floors,holes=[],trim=false){
+  function volume(p,y,h,low,type,floors,holes=[],trim=false,wall='#ffffff',roofHex='#7a7670'){
     const [x,z]=p[0],key=`${Math.floor(x/250)}:${Math.floor(z/250)}`
     if(!batches.has(key))batches.set(key,Array.from({length:13},()=>[]))
     const batch=batches.get(key)
@@ -345,6 +357,7 @@ function architecture(scene){
     const shape=new T.Shape(points(p))
     shape.holes=holes.map(r=>new T.Path(points(r)))
     const roof=new T.ShapeGeometry(shape).rotateX(-Math.PI/2).translate(0,y+h,0)
+    tintGeo(roof,roofHex)
     batch[12].push(roof)
     const v=[],uv=[]
     for(const ring of [p,...holes])for(let i=0;i<ring.length;i++){
@@ -371,6 +384,7 @@ function architecture(scene){
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.Float32BufferAttribute(v,3))
     geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
+    tintGeo(geo,wall)
     batch[type].push(geo)
   }
   const heights=buildings.map(([name,height])=>heightFor(name,height))
@@ -378,21 +392,23 @@ function architecture(scene){
     const type=finishFor(name,kind,material),h=heights[i]
     floors=floorsFor(name,floors)
     if(name==='Dunton Tower'&&tower)tower.roofHeight=bases[i]+h
+    const surf=surfaceFor(name),wall=wallTint(surf.colour),roof=surf.roof||'#6a6d70'
     if(type===4){
-      volume(p,bases[i],4,-6,3,1,holes)
-      volume(p,bases[i],h,4,4,5,holes,true)
-    }else volume(p,bases[i],h,-6,type,floors,holes,!!name)
+      volume(p,bases[i],4,-6,3,1,holes,false,wall,roof)
+      volume(p,bases[i],h,4,4,5,holes,true,wall,roof)
+    }else volume(p,bases[i],h,-6,type,floors,holes,!!name,wall,roof)
   })
   for(const [p,h,low,material,canopy,id] of data.parts){
     const [name,, ,kind]=buildings[id]||[]
     if(!canopy&&name==='Dunton Tower'&&h<=(heights[id]||0))continue
     const y=bases[id]??elevation(...p[0])
     const bottom=canopy?low:Math.max(low||-5,heights[id]||-5)
-    volume(p,y,h,bottom,canopy?11:finishFor(name||'',kind,material),Math.max(1,Math.round(h/3.6)))
+    const surf=surfaceFor(name||''),wall=wallTint(surf.colour),roof=surf.roof||'#6a6d70'
+    volume(p,y,h,bottom,canopy?11:finishFor(name||'',kind,material),Math.max(1,Math.round(h/3.6)),[],false,wall,roof)
     if(canopy)for(const [x,z] of p)detail.add(x,y+low/2,z,.18,low,.18,0,'#525d60')
   }
   detail.finish()
-  mats.push(new T.MeshLambertMaterial({color:0x92837c,side:T.DoubleSide}))
+  mats.push(new T.MeshLambertMaterial({color:0xffffff,vertexColors:true,side:T.DoubleSide}))
   for(const batch of batches.values())batch.forEach((arr,i)=>{
     if(!arr.length)return
     const mesh=new T.Mesh(mergeGeometries(arr),mats[i]);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh)
@@ -621,8 +637,14 @@ function pedestrians(scene){
     if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
   }
 }
-export function makeWorld(scene){
-  landscape(scene);architecture(scene);forest(scene)
+export async function makeWorld(scene){
+  const ortho=await new Promise(resolve=>{
+    const img=new Image()
+    img.onload=()=>resolve(img)
+    img.onerror=()=>resolve(null)
+    img.src='/ortho.jpg'
+  })
+  landscape(scene,ortho);architecture(scene);forest(scene)
   landmarks(scene)
   prepareTunnels(scene,data,elevation)
   const sun=new T.DirectionalLight('#fff4e2',2.05),sky=new T.HemisphereLight('#f3f6fb','#c9d2b4',1.55)

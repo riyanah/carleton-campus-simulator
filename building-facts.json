@@ -3,43 +3,61 @@
     "height": 23.3,
     "levels": 5,
     "material": "brick",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#b0603f",
+    "roof": "#5a5d60",
+    "windows": "punched"
   },
   "Prescott House": {
     "height": 19.0,
     "levels": 6,
     "material": "brick",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#c2703f",
+    "roof": "#5a5d60",
+    "windows": "ribbon"
   },
   "Carleton Technology & Training Centre": {
     "height": 16.0,
     "levels": 3,
     "material": "metal",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#c4cccc",
+    "roof": "#5a5d60",
+    "windows": "ribbon"
   },
   "Tennis Centre": {
     "height": 12.9,
     "levels": 3,
     "material": "metal",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#a8a8a4",
+    "roof": "#5a5d60"
   },
   "Glengarry House": {
     "height": 34.0,
     "levels": 11,
     "material": "brick",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#a8503a",
+    "roof": "#5a5d60",
+    "windows": "punched"
   },
   "Brewer Pool": {
     "height": 9.0,
     "levels": 2,
     "material": "metal",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#a8a8a4",
+    "roof": "#5a5d60"
   },
   "Brewer Arena": {
     "height": 9.0,
     "levels": 2,
     "material": "metal",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#a8a8a4",
+    "roof": "#5a5d60"
   },
   "The Church of Jesus Christ of Latter-day Saints": {
     "height": 8.0,
@@ -51,103 +69,149 @@
     "height": 13.0,
     "levels": 4,
     "material": "brick",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#9a5040",
+    "roof": "#5a5d60",
+    "windows": "ribbon"
   },
   "Social Sciences Research Building": {
     "height": 13.0,
     "levels": 3,
     "material": "brick",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#9a5240",
+    "roof": "#5a5d60",
+    "windows": "punched"
   },
   "Renfrew House": {
     "height": 13.2,
     "levels": 4,
     "material": "brick",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#c49a6c",
+    "roof": "#5a5d60",
+    "windows": "punched"
   },
   "The Minto Centre for Advanced Studies in Engineering": {
     "height": 21.0,
     "levels": 5,
     "material": "glass",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#7fa3b0",
+    "roof": "#5a5d60"
   },
   "Grenville House": {
     "height": 12.4,
     "levels": 4,
     "material": "brick",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#a65440",
+    "roof": "#5a5d60",
+    "windows": "punched"
   },
   "Norm Fenn Gym": {
     "height": 5.0,
     "levels": 1,
     "material": "metal",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#a8a8a4",
+    "roof": "#5a5d60"
   },
   "Southam Hall": {
     "height": 17.0,
     "levels": 4,
     "material": "brick",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#82594c",
+    "roof": "#5a5d60",
+    "windows": "punched"
   },
   "St. Patrick's Building": {
     "height": 14.9,
     "levels": 3,
     "material": "brick",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#a8553f",
+    "roof": "#5a5d60",
+    "windows": "punched"
   },
   "Pigiarvik": {
     "height": 23.8,
     "levels": 5,
     "material": "brick",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#85625a",
+    "roof": "#5a5d60",
+    "windows": "punched"
   },
   "Lanark House": {
     "height": 12.3,
     "levels": 4,
     "material": "brick",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#c49a6c",
+    "roof": "#5a5d60",
+    "windows": "punched"
   },
   "Nideyinàn Centre": {
     "height": 17.0,
     "levels": 4,
     "material": "brick",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#7a4a35",
+    "roof": "#5a5d60"
   },
   "Paterson Hall": {
     "height": 18.7,
     "levels": 4,
     "material": "metal",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#d6d3cc",
+    "roof": "#5a5d60",
+    "windows": "punched"
   },
   "Azrieli Pavilion": {
     "height": 19.7,
     "levels": 4,
     "material": "brick",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#8a5545",
+    "roof": "#5a5d60",
+    "windows": "ribbon"
   },
   "Dunton Tower": {
     "height": 77.0,
     "levels": 22,
     "material": "brick",
-    "src": "override"
+    "src": "override",
+    "colour": "#6b4a3a",
+    "roof": "#5a5d60"
   },
   "Athletics Building": {
     "height": 9.0,
     "levels": 2,
     "material": "stone",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#d4c8b0",
+    "roof": "#5a5d60",
+    "windows": "ribbon"
   },
   "Fieldhouse": {
     "height": 9.0,
     "levels": 2,
     "material": "metal",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#d8dadb",
+    "roof": "#5a5d60",
+    "windows": "none"
   },
   "Alumni Hall": {
     "height": 5.0,
     "levels": 1,
     "material": "metal",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#a8a8a4",
+    "roof": "#5a5d60"
   },
   "Colonel By Child Care Centre": {
     "height": 7.3,
@@ -159,13 +223,19 @@
     "height": 5.6,
     "levels": 1,
     "material": "stone",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#d0c4ac",
+    "roof": "#5a5d60",
+    "windows": "ribbon"
   },
   "Nesbitt Building": {
     "height": 22.4,
     "levels": 4,
     "material": "brick",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#6f5a62",
+    "roof": "#5a5d60",
+    "windows": "ribbon"
   },
   "National Wildlife Research Centre": {
     "height": 17.0,
@@ -177,7 +247,10 @@
     "height": 8.0,
     "levels": 2,
     "material": "brick",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#7a5a52",
+    "roof": "#5a5d60",
+    "windows": "punched"
   },
   "Building 138": {
     "height": 8.0,
@@ -195,97 +268,140 @@
     "height": 13.0,
     "levels": 4,
     "material": "brick",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#9a5040",
+    "roof": "#5a5d60",
+    "windows": "punched"
   },
   "Russell House": {
     "height": 12.4,
     "levels": 4,
     "material": "brick",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#9a5a45",
+    "roof": "#5a5d60"
   },
   "Canal Building": {
     "height": 31.5,
     "levels": 7,
     "material": "glass",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#7fa3b0",
+    "roof": "#5a5d60"
   },
   "Mackenzie Building": {
     "height": 21.0,
     "levels": 5,
     "material": "brick",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#6e4435",
+    "roof": "#5a5d60"
   },
   "Architecture Building": {
     "height": 14.8,
     "levels": 4,
     "material": "concrete",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#9d978b",
+    "roof": "#5a5d60",
+    "windows": "ribbon"
   },
   "Visualization & Simulation Building": {
     "height": 16.8,
     "levels": 3,
     "material": "brick",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#6f626a",
+    "roof": "#5a5d60",
+    "windows": "punched"
   },
   "Human Computer Interaction Building": {
     "height": 25.0,
     "levels": 6,
     "material": "glass",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#7fa3b0",
+    "roof": "#5a5d60",
+    "windows": "curtain"
   },
   "Loeb Building": {
     "height": 38.7,
     "levels": 9,
     "material": "brick",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#7a3f2e",
+    "roof": "#5a5d60",
+    "windows": "ribbon"
   },
   "Advanced Research and Innovation in Smart Environments (ARISE) Building": {
     "height": 24.0,
     "levels": 5,
     "material": "metal",
-    "src": "override"
+    "src": "override",
+    "colour": "#9a7650",
+    "roof": "#5a5d60",
+    "windows": "curtain"
   },
   "Steacie Building": {
     "height": 21.0,
     "levels": 5,
     "material": "brick",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#74504c",
+    "roof": "#5a5d60",
+    "windows": "punched"
   },
   "Richcraft Hall": {
     "height": 33.5,
     "levels": 6,
     "material": "brick",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#9a5a45",
+    "roof": "#5a5d60"
   },
   "Lennox and Addington House": {
     "height": 33.2,
     "levels": 10,
     "material": "brick",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#6e4c43",
+    "roof": "#5a5d60",
+    "windows": "punched"
   },
   "Azrieli Theatre": {
     "height": 9.0,
     "levels": 2,
     "material": "brick",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#7d5648",
+    "roof": "#5a5d60",
+    "windows": "ribbon"
   },
   "Tory Building": {
     "height": 21.0,
     "levels": 5,
     "material": "brick",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#7a4535",
+    "roof": "#5a5d60"
   },
   "Herzberg Laboratories": {
     "height": 21.0,
     "levels": 5,
     "material": "concrete",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#a9a398",
+    "roof": "#5a5d60",
+    "windows": "punched"
   },
   "Frontenac House": {
     "height": 20.5,
     "levels": 6,
     "material": "brick",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#b5533d",
+    "roof": "#5a5d60",
+    "windows": "punched"
   },
   "Walkway": {
     "height": 6.5,
@@ -297,7 +413,10 @@
     "height": 15.4,
     "levels": 3,
     "material": "concrete",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#cfcfca",
+    "roof": "#5a5d60",
+    "windows": "deck"
   },
   "The Maytime": {
     "height": 12.0,
@@ -321,43 +440,60 @@
     "height": 9.0,
     "levels": 3,
     "material": "brick",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#9a5a45",
+    "roof": "#5a5d60"
   },
   "Health Sciences Building": {
     "height": 29.0,
     "levels": 7,
     "material": "metal",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#eeece6",
+    "roof": "#5a5d60",
+    "windows": "fins"
   },
   "Teraanga Commons": {
     "height": 13.0,
     "levels": 3,
     "material": "glass",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#8aa8b4",
+    "roof": "#5a5d60",
+    "windows": "curtain"
   },
   "MacOdrum Library": {
     "height": 26.6,
     "levels": 5,
     "material": "brick",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#8a4b3a",
+    "roof": "#5a5d60"
   },
   "Nicol Building": {
     "height": 26.5,
     "levels": 6,
     "material": "concrete",
-    "src": "lod1"
+    "src": "lod1",
+    "colour": "#bdbab2",
+    "roof": "#5a5d60"
   },
   "Engineering Design Center": {
     "height": 8.0,
     "levels": 2,
     "material": "glass",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#7fa3b0",
+    "roof": "#5a5d60"
   },
   "Rideau House": {
     "height": 28.0,
     "levels": 9,
     "material": "metal",
-    "src": "levels"
+    "src": "levels",
+    "colour": "#e6e6e3",
+    "roof": "#5a5d60",
+    "windows": "punched"
   },
   "Carleton U": {
     "height": 8.0,

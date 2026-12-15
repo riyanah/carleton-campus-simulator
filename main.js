@@ -176,7 +176,7 @@ $('settings').onclick=()=>{
     <p>Move with WASD or arrows. Drag to look. Shift runs, Space jumps, B toggles your bike, C drives the campus cart and F raises a raven. J straps on the jetpack — hold Space to fly. M opens the map, G lists buildings. Use E at a stop, a train, or a door. Tunnel routes follow OpenStreetMap centerlines.</p>
     <p>On touchscreens, move with the left stick, swipe to look and tap the action buttons. Tap the minimap to travel.</p>
     <button id="edit">Customize character</button>${playing?'<button id="home">Return to title</button>':''}<button id="save" class="primary">Done</button>
-    <p><small>Elevation: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">Mapzen Terrain Tiles</a>. Map: &copy; OpenStreetMap contributors. Building heights: City of Ottawa 2020 LiDAR (OGL). <a href="/carleton-data.json" download>Download map data (ODbL 1.0)</a>. Unofficial fan project, not affiliated with Carleton University.</small></p>`)
+    <p><small>Elevation: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">Mapzen Terrain Tiles</a>. Map: &copy; OpenStreetMap contributors. Ground photo: <a href="https://s2maps.eu/" target="_blank">Sentinel-2 cloudless by EOX</a> (CC BY 4.0). Building heights: City of Ottawa 2020 LiDAR (OGL). <a href="/carleton-data.json" download>Download map data (ODbL 1.0)</a>. Unofficial fan project, not affiliated with Carleton University.</small></p>`)
   $('quality').selectedIndex=quality;$('day').selectedIndex=+night
   $('day').onchange=e=>night=!!e.target.selectedIndex
   $('quality').onchange=e=>{quality=e.target.selectedIndex;resize()}
@@ -614,7 +614,7 @@ world.onpointerdown=e=>{world.setPointerCapture(e.pointerId);drag=e.pointerId}
 world.onlostpointercapture=()=>drag=null
 world.onpointermove=e=>{
   if(e.pointerId!==drag)return
-  yaw+=e.movementX*.005;pitch=T.MathUtils.clamp(pitch+e.movementY*.004,-.19,1.18)
+  yaw+=e.movementX*.005;pitch=T.MathUtils.clamp(pitch+e.movementY*.004,-1.22,1.18)
 }
 const stick=$('stick')
 stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);stick.onpointermove(e)}
@@ -704,7 +704,8 @@ function move(dt){
     camera.position.copy(target);camera.lookAt(target.sub(back))
   }else{
     camera.position.copy(target).addScaledVector(back,reach-.21)
-    camera.position.y=T.MathUtils.clamp(camera.position.y,p.y+.36,room?4.45:Infinity);camera.lookAt(target)
+    camera.position.y=T.MathUtils.clamp(camera.position.y,p.y+.36,room?4.45:Infinity)
+    camera.lookAt(target.clone().addScaledVector(back,-18))
   }
   if(shake>0){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake*.6;shake*=Math.exp(-5*dt);if(shake<.01)shake=0}
   if(!room)for(const c of cast){
@@ -735,7 +736,7 @@ $('play').onclick=async()=>{
   await new Promise(resolve=>setTimeout(resolve,60))
   try{
     init()
-    updateWorld??=makeWorld(scene)
+    updateWorld??=await makeWorld(scene)
     playing=true;travel(0);tick(performance.now())
     $('title').hidden=true;$('hud').hidden=false;document.body.classList.add('playing')
     $('hint').hidden=false;setTimeout(()=>$('hint').hidden=true,7500)

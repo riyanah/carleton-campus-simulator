@@ -25,6 +25,9 @@ SOFTWARE.
 Note: this license covers the project's source code. The bundled map data
 (map.json, public/carleton-data.json) is derived from OpenStreetMap and remains
 available under the Open Database License (ODbL) 1.0 — see README.md.
+Ground orthophoto (public/ortho.jpg): Sentinel-2 cloudless by EOX IT Services GmbH
+(https://s2maps.eu/), CC BY 4.0, contains modified Copernicus Sentinel data.
+Google Maps / Earth imagery is not included.
 Named building heights and materials in building-facts.json contain information
 licensed under the Open Government Licence – City of Ottawa (3D Buildings LOD1,
 2020 LiDAR), compiled with notes from https://github.com/tobiasr247/carleton-campus

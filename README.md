@@ -42,13 +42,13 @@ npm ci
 npm run dev
 ```
 
-Node 22.12+ or 24. `npm run build` writes `dist`. `npm test` is Playwright; `node check-campus.mjs` audits entrances, floors, and the five games.
+Node 22.12+ or 24. `npm run build` writes `dist`. `npm test` is Playwright; `node check-campus.mjs` audits entrances, floors, and the five games. Rebuild the satellite ground with `python fetch_ortho.py` (Pillow).
 
 ## Contribute
 
 PRs welcome — interiors, façades, tunnels, mini-games, OSM fixes. Campus names and materials live in [`campus.js`](campus.js). Rebuild the map with `python bake.py` (Python 3, Pillow, Shapely). Mini-games are small builders in `games.js`.
 
-Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL 1.0). Elevation: Mapzen Terrarium. Building heights: City of Ottawa 2020 LiDAR ([OGL](https://ottawa.ca/en/city-hall/open-transparent-and-accountable-government/open-data/open-data-licence-version-20)), with campus notes from [tobiasr247/carleton-campus](https://github.com/tobiasr247/carleton-campus).
+Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL 1.0). Ground photo: [Sentinel-2 cloudless](https://s2maps.eu/) by EOX (CC BY 4.0; contains modified Copernicus Sentinel data). Elevation: Mapzen Terrarium. Building heights: City of Ottawa 2020 LiDAR ([OGL](https://ottawa.ca/en/city-hall/open-transparent-and-accountable-government/open-data/open-data-licence-version-20)), with campus notes from [tobiasr247/carleton-campus](https://github.com/tobiasr247/carleton-campus).
 
 ## License
 

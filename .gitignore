@@ -1,7 +1,9 @@
 node_modules/
 dist/
 .vercel/
+.venv/
 *.jpg
+!public/ortho.jpg
 *.gif
 *.osm
 *.html.map
