@@ -1,6 +1,6 @@
 // Carleton-specific names, materials, and gameplay.
-// Geography comes from map.json (see bake.py). Another campus swaps this module
-// and re-bakes; the renderer stays the same.
+// Geography comes from map.json (see bake.py). Named heights and materials
+// come from building-facts.json. Another campus swaps this module and re-bakes.
 
 export const brand = {
   name: 'Carleton University',
@@ -16,46 +16,27 @@ export const brand = {
 
 const fold = s => (s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
-const floorOverrides = [
-  [/dunton tower/, 22],
-  [/nicol building/, 5],
-  [/macodrum/, 5],
-  [/fieldhouse|ice house|athletics building|norm fenn/, 1],
-]
-const heightOverrides = [
-  [/dunton tower/, 72],
-  [/nicol building/, 21],
-  [/fieldhouse/, 14],
-  [/ice house|athletics building/, 12],
-  [/norm fenn/, 10],
-  [/carleton station/, 1.6],
-]
-
 export function floorsFor(name, osm) {
-  const n = fold(name)
-  for (const [re, value] of floorOverrides) if (re.test(n)) return value
   return osm
 }
 export function heightFor(name, osm) {
-  const n = fold(name)
-  for (const [re, value] of heightOverrides) if (re.test(n)) return value
+  if (/carleton station/i.test(name || '')) return 1.6
   return osm
 }
 
-// Façade indices match world.js. Brutalist academic blocks share the concrete grid.
+// Façade indices match world.js. Materials follow building-facts.json (Ottawa LOD1 / tobiasr247 notes).
 export function finishFor(name, kind, material) {
   const n = fold(name)
   if (kind === 'parking' || /parking/.test(n)) return 10
   if (kind === 'garage' || kind === 'industrial' || kind === 'shed' || kind === 'garages') return 11
-  if (/dunton|loeb|macodrum|tory|paterson|southam|herzberg|mackenzie|steacie|architecture|pigiarvik|nesbitt/.test(n)) return 7
-  if (/nicol|richcraft|canal building|health sciences|arise|human computer|visualization|minto|social sciences/.test(n)) return 3
-  if (/azrieli theatre/.test(n)) return 6
-  if (/azrieli pavilion|nideyin|teraanga|alumni/.test(n)) return 1
-  if (/house|residence/.test(n)) return 9
-  if (/athletics|fieldhouse|gym|ice house|tennis/.test(n)) return 2
-  if (material === 'brick') return 1
+  if (/house$|residence/.test(n)) return material === 'metal' ? 11 : 9
   if (material === 'glass') return 3
-  if (material === 'concrete' || kind === 'university') return 2
+  if (material === 'brick') return 1
+  if (material === 'concrete') return 2
+  if (material === 'stone') return 6
+  if (material === 'metal') return 11
+  if (/azrieli theatre/.test(n)) return 6
+  if (kind === 'university') return 2
   return 0
 }
 

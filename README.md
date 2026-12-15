@@ -12,7 +12,7 @@
   <a href="https://carleton-campus-simulator.vercel.app/"><img src="docs/campus.png" alt="In the sim at Dunton Tower" width="900"></a>
 </p>
 
-A walkable 3D Carleton campus in the browser — real OpenStreetMap footprints, tunnels, the Rideau, and O-Train Line 2. Forked from the [York Campus Simulator](https://github.com/Naeem404/york-campus-simulator). Unofficial fan project, not affiliated with Carleton University.
+A walkable 3D Carleton campus in the browser — real OpenStreetMap footprints, tunnels, the Rideau, and O-Train Line 2. Building heights follow the City of Ottawa 2020 LiDAR survey. Forked from the [York Campus Simulator](https://github.com/Naeem404/york-campus-simulator). Unofficial fan project, not affiliated with Carleton University.
 
 ## What's inside
 
@@ -48,7 +48,7 @@ Node 22.12+ or 24. `npm run build` writes `dist`. `npm test` is Playwright; `nod
 
 PRs welcome — interiors, façades, tunnels, mini-games, OSM fixes. Campus names and materials live in [`campus.js`](campus.js). Rebuild the map with `python bake.py` (Python 3, Pillow, Shapely). Mini-games are small builders in `games.js`.
 
-Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL 1.0). Elevation: Mapzen Terrarium.
+Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL 1.0). Elevation: Mapzen Terrarium. Building heights: City of Ottawa 2020 LiDAR ([OGL](https://ottawa.ca/en/city-hall/open-transparent-and-accountable-government/open-data/open-data-licence-version-20)), with campus notes from [tobiasr247/carleton-campus](https://github.com/tobiasr247/carleton-campus).
 
 ## License
 

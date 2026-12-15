@@ -10,5 +10,6 @@ floor*.html
 library.html
 repo.json
 campus-simulator/
+.ref-carleton-campus/
 
 .vercel

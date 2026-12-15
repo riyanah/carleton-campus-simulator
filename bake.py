@@ -1,7 +1,9 @@
 """Bake Carleton University map.json from an OSM extract and a Terrarium tile.
 
-Geography only. Names, façade choices, and gameplay live in campus.js.
-Another campus can reuse this script by editing CAMPUS and re-running it.
+Geography from OSM. Named building heights, floor counts, and materials
+are then overlaid from building-facts.json (City of Ottawa 2020 LiDAR LOD1
+and survey notes compiled in https://github.com/tobiasr247/carleton-campus).
+Names, façade choices, and gameplay live in campus.js.
 
 Requires: Python 3, Pillow, Shapely.
   curl the bbox in CAMPUS to carleton.osm (or let this script download it)
@@ -29,6 +31,29 @@ TILE_PATH = ROOT / "terrain" / f"{TILE[1]}-{TILE[2]}.png"
 
 def xy(lon, lat):
     return (round((lon - LON0) * MPLON, 1), round((LAT0 - lat) * MPLAT, 1))
+
+def apply_building_facts(buildings, directory):
+    path = ROOT / "building-facts.json"
+    if not path.exists():
+        return
+    facts = json.loads(path.read_text())
+    n = 0
+    for b in buildings:
+        name = b[0]
+        f = facts.get(name)
+        if not f:
+            continue
+        if f.get("height"):
+            b[1] = float(f["height"])
+        if f.get("material"):
+            b[4] = f["material"]
+        if f.get("levels"):
+            b[5] = int(f["levels"])
+        n += 1
+    for row in directory:
+        b = buildings[row[0]]
+        row[2] = b[5]
+    print("applied building-facts.json to", n, "named footprints")
 
 def download(url, dest):
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -489,6 +514,8 @@ def main():
         area, index = max(matches, default=(0, -1))
         part.append(index if area > shape.area * 0.5 else -1)
 
+    apply_building_facts(buildings, directory)
+
     named = sorted({buildings[d[0]][0] for d in directory if buildings[d[0]][0]})
     print("Directory", len(directory), "buildings", len(buildings), "ground", len(ground), "trees", len(trees), "tunnels", len(tunnels), "links", len(tunnel_links), "rails", len(rails))
     print("Venues:", ", ".join(named))
@@ -508,7 +535,7 @@ def main():
         "dem": {"x0": x0, "z0": z0, "step": 20, "cols": cols, "rows": rows, "base": base},
         "lookout": lookout,
         "map": "carleton-data.json",
-        "attribution": "© OpenStreetMap contributors, ODbL 1.0. Elevation: Mapzen Terrarium.",
+        "attribution": "© OpenStreetMap contributors, ODbL 1.0. Elevation: Mapzen Terrarium. Building heights: City of Ottawa 2020 LiDAR (OGL).",
     }
     payload = dict(
         meta=meta, buildings=buildings, ground=ground, trees=trees, dem=dem,

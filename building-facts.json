@@ -1,0 +1,374 @@
+{
+  "Leeds House": {
+    "height": 23.3,
+    "levels": 5,
+    "material": "brick",
+    "src": "lod1"
+  },
+  "Prescott House": {
+    "height": 19.0,
+    "levels": 6,
+    "material": "brick",
+    "src": "levels"
+  },
+  "Carleton Technology & Training Centre": {
+    "height": 16.0,
+    "levels": 3,
+    "material": "metal",
+    "src": "lod1"
+  },
+  "Tennis Centre": {
+    "height": 12.9,
+    "levels": 3,
+    "material": "metal",
+    "src": "lod1"
+  },
+  "Glengarry House": {
+    "height": 34.0,
+    "levels": 11,
+    "material": "brick",
+    "src": "levels"
+  },
+  "Brewer Pool": {
+    "height": 9.0,
+    "levels": 2,
+    "material": "metal",
+    "src": "levels"
+  },
+  "Brewer Arena": {
+    "height": 9.0,
+    "levels": 2,
+    "material": "metal",
+    "src": "levels"
+  },
+  "The Church of Jesus Christ of Latter-day Saints": {
+    "height": 8.0,
+    "levels": 2,
+    "material": "",
+    "src": "levels"
+  },
+  "Stormont House": {
+    "height": 13.0,
+    "levels": 4,
+    "material": "brick",
+    "src": "levels"
+  },
+  "Social Sciences Research Building": {
+    "height": 13.0,
+    "levels": 3,
+    "material": "brick",
+    "src": "levels"
+  },
+  "Renfrew House": {
+    "height": 13.2,
+    "levels": 4,
+    "material": "brick",
+    "src": "lod1"
+  },
+  "The Minto Centre for Advanced Studies in Engineering": {
+    "height": 21.0,
+    "levels": 5,
+    "material": "glass",
+    "src": "levels"
+  },
+  "Grenville House": {
+    "height": 12.4,
+    "levels": 4,
+    "material": "brick",
+    "src": "lod1"
+  },
+  "Norm Fenn Gym": {
+    "height": 5.0,
+    "levels": 1,
+    "material": "metal",
+    "src": "levels"
+  },
+  "Southam Hall": {
+    "height": 17.0,
+    "levels": 4,
+    "material": "brick",
+    "src": "levels"
+  },
+  "St. Patrick's Building": {
+    "height": 14.9,
+    "levels": 3,
+    "material": "brick",
+    "src": "lod1"
+  },
+  "Pigiarvik": {
+    "height": 23.8,
+    "levels": 5,
+    "material": "brick",
+    "src": "lod1"
+  },
+  "Lanark House": {
+    "height": 12.3,
+    "levels": 4,
+    "material": "brick",
+    "src": "lod1"
+  },
+  "Nideyinàn Centre": {
+    "height": 17.0,
+    "levels": 4,
+    "material": "brick",
+    "src": "levels"
+  },
+  "Paterson Hall": {
+    "height": 18.7,
+    "levels": 4,
+    "material": "metal",
+    "src": "lod1"
+  },
+  "Azrieli Pavilion": {
+    "height": 19.7,
+    "levels": 4,
+    "material": "brick",
+    "src": "lod1"
+  },
+  "Dunton Tower": {
+    "height": 77.0,
+    "levels": 22,
+    "material": "brick",
+    "src": "override"
+  },
+  "Athletics Building": {
+    "height": 9.0,
+    "levels": 2,
+    "material": "stone",
+    "src": "levels"
+  },
+  "Fieldhouse": {
+    "height": 9.0,
+    "levels": 2,
+    "material": "metal",
+    "src": "levels"
+  },
+  "Alumni Hall": {
+    "height": 5.0,
+    "levels": 1,
+    "material": "metal",
+    "src": "levels"
+  },
+  "Colonel By Child Care Centre": {
+    "height": 7.3,
+    "levels": 2,
+    "material": "",
+    "src": "lod1"
+  },
+  "Carleton Ice House": {
+    "height": 5.6,
+    "levels": 1,
+    "material": "stone",
+    "src": "lod1"
+  },
+  "Nesbitt Building": {
+    "height": 22.4,
+    "levels": 4,
+    "material": "brick",
+    "src": "lod1"
+  },
+  "National Wildlife Research Centre": {
+    "height": 17.0,
+    "levels": 4,
+    "material": "",
+    "src": "levels"
+  },
+  "Maintenance Building": {
+    "height": 8.0,
+    "levels": 2,
+    "material": "brick",
+    "src": "levels"
+  },
+  "Building 138": {
+    "height": 8.0,
+    "levels": 2,
+    "material": "",
+    "src": "levels"
+  },
+  "Lockmaster's House": {
+    "height": 7.5,
+    "levels": 2,
+    "material": "",
+    "src": "levels"
+  },
+  "Dundas House": {
+    "height": 13.0,
+    "levels": 4,
+    "material": "brick",
+    "src": "levels"
+  },
+  "Russell House": {
+    "height": 12.4,
+    "levels": 4,
+    "material": "brick",
+    "src": "lod1"
+  },
+  "Canal Building": {
+    "height": 31.5,
+    "levels": 7,
+    "material": "glass",
+    "src": "lod1"
+  },
+  "Mackenzie Building": {
+    "height": 21.0,
+    "levels": 5,
+    "material": "brick",
+    "src": "levels"
+  },
+  "Architecture Building": {
+    "height": 14.8,
+    "levels": 4,
+    "material": "concrete",
+    "src": "lod1"
+  },
+  "Visualization & Simulation Building": {
+    "height": 16.8,
+    "levels": 3,
+    "material": "brick",
+    "src": "lod1"
+  },
+  "Human Computer Interaction Building": {
+    "height": 25.0,
+    "levels": 6,
+    "material": "glass",
+    "src": "levels"
+  },
+  "Loeb Building": {
+    "height": 38.7,
+    "levels": 9,
+    "material": "brick",
+    "src": "lod1"
+  },
+  "Advanced Research and Innovation in Smart Environments (ARISE) Building": {
+    "height": 24.0,
+    "levels": 5,
+    "material": "metal",
+    "src": "override"
+  },
+  "Steacie Building": {
+    "height": 21.0,
+    "levels": 5,
+    "material": "brick",
+    "src": "levels"
+  },
+  "Richcraft Hall": {
+    "height": 33.5,
+    "levels": 6,
+    "material": "brick",
+    "src": "lod1"
+  },
+  "Lennox and Addington House": {
+    "height": 33.2,
+    "levels": 10,
+    "material": "brick",
+    "src": "lod1"
+  },
+  "Azrieli Theatre": {
+    "height": 9.0,
+    "levels": 2,
+    "material": "brick",
+    "src": "levels"
+  },
+  "Tory Building": {
+    "height": 21.0,
+    "levels": 5,
+    "material": "brick",
+    "src": "levels"
+  },
+  "Herzberg Laboratories": {
+    "height": 21.0,
+    "levels": 5,
+    "material": "concrete",
+    "src": "levels"
+  },
+  "Frontenac House": {
+    "height": 20.5,
+    "levels": 6,
+    "material": "brick",
+    "src": "lod1"
+  },
+  "Walkway": {
+    "height": 6.5,
+    "levels": 1,
+    "material": "concrete",
+    "src": "override"
+  },
+  "Parking Garage (P18)": {
+    "height": 15.4,
+    "levels": 3,
+    "material": "concrete",
+    "src": "lod1"
+  },
+  "The Maytime": {
+    "height": 12.0,
+    "levels": 4,
+    "material": "",
+    "src": "levels"
+  },
+  "Pizza Nerds": {
+    "height": 8.0,
+    "levels": 2,
+    "material": "",
+    "src": "levels"
+  },
+  "Rosedale Place": {
+    "height": 7.5,
+    "levels": 2,
+    "material": "",
+    "src": "levels"
+  },
+  "Fulton House": {
+    "height": 9.0,
+    "levels": 3,
+    "material": "brick",
+    "src": "levels"
+  },
+  "Health Sciences Building": {
+    "height": 29.0,
+    "levels": 7,
+    "material": "metal",
+    "src": "levels"
+  },
+  "Teraanga Commons": {
+    "height": 13.0,
+    "levels": 3,
+    "material": "glass",
+    "src": "levels"
+  },
+  "MacOdrum Library": {
+    "height": 26.6,
+    "levels": 5,
+    "material": "brick",
+    "src": "lod1"
+  },
+  "Nicol Building": {
+    "height": 26.5,
+    "levels": 6,
+    "material": "concrete",
+    "src": "lod1"
+  },
+  "Engineering Design Center": {
+    "height": 8.0,
+    "levels": 2,
+    "material": "glass",
+    "src": "levels"
+  },
+  "Rideau House": {
+    "height": 28.0,
+    "levels": 9,
+    "material": "metal",
+    "src": "levels"
+  },
+  "Carleton U": {
+    "height": 8.0,
+    "levels": 2,
+    "material": "",
+    "src": "levels"
+  },
+  "Biodome Garden": {
+    "height": 4.0,
+    "levels": 1,
+    "material": "",
+    "src": "levels"
+  }
+}

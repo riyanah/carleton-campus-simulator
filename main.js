@@ -176,7 +176,7 @@ $('settings').onclick=()=>{
     <p>Move with WASD or arrows. Drag to look. Shift runs, Space jumps, B toggles your bike, C drives the campus cart and F raises a raven. J straps on the jetpack — hold Space to fly. M opens the map, G lists buildings. Use E at a stop, a train, or a door. Tunnel routes follow OpenStreetMap centerlines.</p>
     <p>On touchscreens, move with the left stick, swipe to look and tap the action buttons. Tap the minimap to travel.</p>
     <button id="edit">Customize character</button>${playing?'<button id="home">Return to title</button>':''}<button id="save" class="primary">Done</button>
-    <p><small>Elevation: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">Mapzen Terrain Tiles</a>. Map: &copy; OpenStreetMap contributors. <a href="/carleton-data.json" download>Download map data (ODbL 1.0)</a>. Unofficial fan project, not affiliated with Carleton University.</small></p>`)
+    <p><small>Elevation: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank">Mapzen Terrain Tiles</a>. Map: &copy; OpenStreetMap contributors. Building heights: City of Ottawa 2020 LiDAR (OGL). <a href="/carleton-data.json" download>Download map data (ODbL 1.0)</a>. Unofficial fan project, not affiliated with Carleton University.</small></p>`)
   $('quality').selectedIndex=quality;$('day').selectedIndex=+night
   $('day').onchange=e=>night=!!e.target.selectedIndex
   $('quality').onchange=e=>{quality=e.target.selectedIndex;resize()}
